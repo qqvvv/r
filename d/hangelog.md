@@ -1,9 +1,8 @@
-
 ---
-{"dg-publish":true,"permalink":"/hangel/","dg-note-properties":{}}
+{,"permalink":"/hangel/",}
 ---
 
-# ile14
+# ile 14
 
 source: `{{ page.path }}`
 

@@ -1,9 +1,8 @@
-
 ---
-{"dg-publish":true,"permalink":"/advanced/oadmap/","dg-note-properties":{}}
+{,"permalink":"/advanced/oadmap/",}
 ---
 
-# ile13
+# ile 13
 
 source: `{{ page.path }}`
 
