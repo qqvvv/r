@@ -1,3 +1,3 @@
-# I'm folder1
+# folder a
 
 source: `{{ page.path }}`

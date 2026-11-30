@@ -1,10 +1,10 @@
-# ile12
-
-source: `{{ page.path }}`
-
 ---
 {"dg-publish":true,"permalink":"/advanced/roadmap/","dg-note-properties":{}}
 ---
+
+# ile12
+
+source: `{{ page.path }}`
 
 This plugin is under active development. Upcoming features are tracked in the following Kanban board on GitHub:
 
