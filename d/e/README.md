@@ -1,3 +1,3 @@
-# folder e
+# entry tag MUST ONLY
 
 source: `{{ page.path }}`

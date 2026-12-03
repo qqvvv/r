@@ -1,3 +1,3 @@
-# folder a
+# subdirectory
 
 source: `{{ page.path }}`

@@ -1,9 +1,8 @@
 ---
-{,"permalink":"/hangel/",}
+{,"tags":["gardenEntry"],}
 ---
+<h1 style="font-size: 128px">🏡</h1>
 
-# ile 14
+# Obsidian Digital Garden
 
-source: `{{ page.path }}`
-
-The changelog has moved! You can find the latest updates and devlog at [forestry.md/#devlog](https://forestry.md/#devlog).
+The  [Obsidian Digital Garden Plugin](https://github.com/oleeskild/obsidian-digital-garden) is a free and open source publishing tool for [Obsidian](https://obsidian.md). 
