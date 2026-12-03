@@ -1,5 +1,5 @@
 ---
-{,"tags":["gardenEntr"],}
+{"dg-publish":true,"tags":["gardenEntr"],}
 ---
 # file1
 
