@@ -1,5 +1,5 @@
 ---
-{"dg-publish":true,"permalink":"/d/s/","dg-note-properties":{}}
+{"dg-publish":true,"permalink":"/advanced/s/","dg-note-properties":{}}
 ---
 
 # ile12
