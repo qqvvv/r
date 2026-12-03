@@ -1,5 +1,5 @@
 ---
-{,"tags":["gardenEntry"],}
+{"dg-publish":true,"tags":["gardenEntry"],}
 ---
 <h1 style="font-size: 128px">🏡</h1>
 
