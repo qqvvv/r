@@ -1,5 +1,5 @@
 ---
-{"dg-publish":true,"permalink":"/digital-garden-publish-obsidian-notes-for-free/","pinned":true,"tags":["ardenEntry"],"dgShowInlineTitle":"false","dg-note-properties":{}}
+{,"permalink":"/digital-garden-publish-obsidian-notes-for-free/","pinned":true,"tags":["ardenEntry"],"dgShowInlineTitle":"false","dg-note-properties":{}}
 ---
 
 <h1 style="font-size: 128px">🏡</h1>
