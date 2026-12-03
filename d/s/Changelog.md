@@ -1,5 +1,5 @@
 ---
-{"dg-publish":true,"permalink":"/changelog/","dg-note-properties":{}}
+{,"permalink":"/changelog/",}
 ---
 
 # ile11
