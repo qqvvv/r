@@ -1,5 +1,5 @@
 ---
-{"dg-publish":true,"tags":["gardenEntr"],}
+{"dg-publish":true,"permalink":"/changelog/a","tags":["gardenEntr"],}
 ---
 # file1
 
