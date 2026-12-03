@@ -1,5 +1,5 @@
 ---
-{"dg-publish":true,"permalink":"/hangelog/","tags":["gardenEntry"],}
+{"dg-publish":true,"permalink":"/digital-garden/","tags":["gardenEntry"],}
 ---
 <h1 style="font-size: 128px">🏡</h1>
 
