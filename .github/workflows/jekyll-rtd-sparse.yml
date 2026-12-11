@@ -39,7 +39,6 @@ jobs:
             "https://github.com/qqvvv/r.git|d"
             "https://github.com/h01000110/windows-95.git|_posts"
             "https://github.com/mmistakes/so-simple-theme.git|docs/_recipes"
-            "https://github.com/6S9/d.git|g"
           )
 
           # mount external repository
