@@ -30,4 +30,3 @@ exclude:
   - webpack.config.js
   - jekyll-rtd-theme.gemspec
   - d
-  - README.md
