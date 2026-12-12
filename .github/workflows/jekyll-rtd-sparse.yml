@@ -108,10 +108,9 @@ jobs:
               continue
             fi
 
+            target="${target:-$(basename "$source")}"
             # ✨ 使用新的规范化函数
             target="$(normalize_dirname "$target")"
-            
-            echo "📥 克隆: $url | 源: $source | 目标: $target"
             
             git clone --depth 1 --filter=blob:none --sparse "$url" "$repodir"
             git -C "$repodir" sparse-checkout set "$source"
