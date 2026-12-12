@@ -73,6 +73,35 @@ jobs:
             echo "$name"
           }
 
+          # ✨ 新增：递归重命名所有空格和特殊字符
+          rename_special_chars_recursive() {
+            local dir="$1"
+            
+            [ ! -d "$dir" ] && return 0
+            
+            # 使用find -depth从最深层开始处理，避免路径改变问题
+            find "$dir" -depth \( -type f -o -type d \) | while read -r item; do
+              if [ -e "$item" ]; then
+                local dirname=$(dirname "$item")
+                local basename=$(basename "$item")
+                
+                # 替换空格和下划线为减号，删除其他特殊字符
+                local newname=$(echo "$basename" | sed 's/[ _]/-/g; s/[^a-zA-Z0-9.-]//g; s/-\{2,\}/-/g; s/^-\|-$//')
+                
+                # 如果名字改变了，重命名
+                if [ "$basename" != "$newname" ] && [ -n "$newname" ]; then
+                  local newpath="$dirname/$newname"
+                  if [ "$item" != "$newpath" ]; then
+                    mv "$item" "$newpath" 2>/dev/null || true
+                    echo "  重命名: $basename → $newname"
+                  fi
+                fi
+              fi
+            done
+            
+            return 0
+          }
+
           # 递归函数（稳定for）
           generate_readme_recursive() {
             local dir="$1"
@@ -124,6 +153,9 @@ jobs:
             dest="./e/${target}"
             mkdir -p "$dest"
             cp -r "$repodir/$source"/* "$dest/" 2>/dev/null || true
+
+            # ✨ 新增：重命名所有空格和特殊字符
+            rename_special_chars_recursive "$dest"
             
             # 递归生成README.md
             generate_readme_recursive "$dest"
