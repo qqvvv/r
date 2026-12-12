@@ -34,14 +34,13 @@ jobs:
         run: |
           tmpdir=$(mktemp -d)
           trap "rm -rf $tmpdir" EXIT
-          
+
           repos=(
             "https://github.com/qqvvv/r.git|d"
             "https://github.com/h01000110/windows-95.git|_posts"
             "https://github.com/mmistakes/so-simple-theme.git|docs/_recipes"
           )
 
-          # mount external repository
           mkdir -p ./e
           counter=0
           {
@@ -49,10 +48,6 @@ jobs:
             echo "sort: $((++counter))"
             echo "---"
             echo "# external directory"
-            echo "sort: $((++counter))"
-            echo "\`\`\`"
-            echo '{% include list.liquid all=true %}'
-            echo "\`\`\`"
             echo '{% include list.liquid all=true %}'
           } > "./e/README.md"
 
@@ -75,6 +70,7 @@ jobs:
               [ -d "$subdir" ] && generate_readme_recursive "$subdir" "$((level+1))"
             done
           }
+
           clone_with_retry() {
             local url="$1"
             local repodir="$2"
@@ -98,35 +94,25 @@ jobs:
             
             return 1
           }
-          
+
           for repo in "${repos[@]}"; do
             IFS='|' read -r url source target <<< "$repo"
             reponame=$(basename "$url" .git)
             repodir="$tmpdir/$reponame"
-
-            # 如果仓库路径为空，则跳过此仓库
-            if [ -z "$source" ]; then
-              echo "SKIP: 仓库路径为空 - $url"
-              continue
-            fi
-
-            # target 仅当为空时才赋值为 source 的 basename
-            if [ -z "$target" ]; then
-              target="$(basename "$source")"
-            fi
-
-            # 仅清理 target（目录名），不动 source（实际路径）NO_underline_show_post
-            target="$(echo "$target" | sed 's/[^a-zA-Z0-9-]//g')"
-            echo "DEBUG: url=$url, source=$source, target=$target"
             
-            git clone --depth 1 --filter=blob:none --sparse "$url" "$repodir"
-            git -C "$repodir" sparse-checkout set "$source"
-
-            # 验证路径是否存在。使用 || 合并则内容不显示，claude-haiku建议分开，而非 \|\| 
-            if [ ! -d "$repodir/$source" ]; then
-              echo "ERROR: 路径不存在 - $repodir/$source"
+            [ -z "$source" ] && { echo "SKIP: 路径为空"; continue; }
+            
+            target="${target:-$(basename "$source")}"
+            target="$(echo "$target" | sed 's/[^a-zA-Z0-9-]//g')"
+            
+            echo "📥 克隆: $url"
+            
+            if ! clone_with_retry "$url" "$repodir" "$source"; then
+              echo "❌ 克隆失败"
               continue
             fi
+            
+            [ ! -d "$repodir/$source" ] && { echo "ERROR: 路径不存在"; continue; }
             
             dest="./e/${target}"
             mkdir -p "$dest"
