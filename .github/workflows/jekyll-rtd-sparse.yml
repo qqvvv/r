@@ -77,6 +77,21 @@ jobs:
             echo "DEBUG: url=$url, source=$source, target=$target"
             
             git clone --depth 1 --filter=blob:none --sparse "$url" "$repodir"
+
+            # ✨ 添加这些调试行
+            if [ $? -ne 0 ]; then
+              echo "ERROR: git clone 失败 - $url"
+              echo "repodir: $repodir"
+              exit 1
+            fi
+            git -C "$repodir" sparse-checkout set "$source"
+            # ✨ 也检查这个命令
+            if [ $? -ne 0 ]; then
+              echo "ERROR: sparse-checkout 失败"
+              echo "source: $source"
+              exit 1
+            fi
+
             git -C "$repodir" sparse-checkout set "$source"
 
             # 在sparse-checkout后立即验证
