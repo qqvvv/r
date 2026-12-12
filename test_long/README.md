@@ -1,8 +1,8 @@
 ---
-sort: 22
+sort: 2
 ---
 
-# Test Documentation
+# This is an incredibly long caption for a long menu
 
 ```
 {% raw %}{% include list.liquid all=true %}{% endraw %}
