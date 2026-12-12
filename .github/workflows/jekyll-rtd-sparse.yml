@@ -34,13 +34,14 @@ jobs:
         run: |
           tmpdir=$(mktemp -d)
           trap "rm -rf $tmpdir" EXIT
-
+          
           repos=(
             "https://github.com/qqvvv/m.git|d"
             "https://github.com/h01000110/windows-95.git|_posts"
             "https://github.com/mmistakes/so-simple-theme.git|docs/_recipes"
           )
 
+          # mount external repository
           mkdir -p ./e
           counter=0
           {
@@ -48,10 +49,13 @@ jobs:
             echo "sort: $((++counter))"
             echo "---"
             echo "# external directory"
+            echo "sort: $((++counter))"
+            echo "\`\`\`"
+            echo '{% include list.liquid all=true %}'
+            echo "\`\`\`"
             echo '{% include list.liquid all=true %}'
           } > "./e/README.md"
 
-          # ✨ 递归函数（最稳定版本）
           generate_readme_recursive() {
             local dir="$1"
             local level="${2:-1}"
@@ -67,64 +71,49 @@ jobs:
               } > "$dir/README.md"
             fi
             
-            # ✨ 启用nullglob处理空目录
-            shopt -s nullglob
+            # ✨ 最简单：直接for循环
+            # 注意：如果目录名有空格会有问题，但对于Jekyll来说通常没有
             for subdir in "$dir"/*; do
-              if [ -d "$subdir" ]; then
+              if [ -d "$subdir" ] && [ "$subdir" != "$dir/*" ]; then
                 generate_readme_recursive "$subdir" "$((level+1))"
               fi
             done
-            shopt -u nullglob
           }
-
-          clone_with_retry() {
-            local url="$1"
-            local repodir="$2"
-            local source="$3"
-            local max_attempts=3
-            local attempt=1
-            
-            while [ $attempt -le $max_attempts ]; do
-              echo "尝试克隆 (第 $attempt/$max_attempts 次): $url"
-              
-              [ -d "$repodir" ] && rm -rf "$repodir"
-              
-              if git clone --depth 1 --filter=blob:none --sparse "$url" "$repodir" 2>&1 && \
-                git -C "$repodir" sparse-checkout set "$source" 2>&1; then
-                return 0
-              fi
-              
-              attempt=$((attempt + 1))
-              [ $attempt -le $max_attempts ] && sleep 5
-            done
-            
-            return 1
-          }
-
+          
           for repo in "${repos[@]}"; do
             IFS='|' read -r url source target <<< "$repo"
             reponame=$(basename "$url" .git)
             repodir="$tmpdir/$reponame"
-            
-            [ -z "$source" ] && { echo "SKIP: 路径为空"; continue; }
-            
-            target="${target:-$(basename "$source")}"
-            target="$(echo "$target" | sed 's/[^a-zA-Z0-9-]//g')"
-            
-            echo "📥 克隆: $url"
-            
-            if ! clone_with_retry "$url" "$repodir" "$source"; then
-              echo "❌ 克隆失败"
+
+            # 如果仓库路径为空，则跳过此仓库
+            if [ -z "$source" ]; then
+              echo "SKIP: 仓库路径为空 - $url"
               continue
             fi
+
+            # target 仅当为空时才赋值为 source 的 basename
+            if [ -z "$target" ]; then
+              target="$(basename "$source")"
+            fi
+
+            # 仅清理 target（目录名），不动 source（实际路径）NO_underline_show_post
+            target="$(echo "$target" | sed 's/[^a-zA-Z0-9-]//g')"
+            echo "DEBUG: url=$url, source=$source, target=$target"
             
-            [ ! -d "$repodir/$source" ] && { echo "ERROR: 路径不存在"; continue; }
+            git clone --depth 1 --filter=blob:none --sparse "$url" "$repodir"
+            git -C "$repodir" sparse-checkout set "$source"
+
+            # 验证路径是否存在。使用 || 合并则内容不显示，claude-haiku建议分开，而非 \|\| 
+            if [ ! -d "$repodir/$source" ]; then
+              echo "ERROR: 路径不存在 - $repodir/$source"
+              continue
+            fi
             
             dest="./e/${target}"
             mkdir -p "$dest"
             cp -r "$repodir/$source"/* "$dest/" 2>/dev/null || true
             
-            echo "✅ 已复制到: $dest"
+            # 生成缺失的 README.md
             generate_readme_recursive "$dest"
           done
       # ✨ sparseClone EOF
