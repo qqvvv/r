@@ -92,6 +92,34 @@ jobs:
               exit 1
             fi
 
+            # 添加重试机制
+            clone_with_retry() {
+              local url="$1"
+              local repodir="$2"
+              local source="$3"
+              local max_attempts=3
+              local attempt=1
+              
+              while [ $attempt -le $max_attempts ]; do
+                echo "尝试克隆 (第 $attempt/$max_attempts 次)..."
+                
+                git clone --depth 1 --filter=blob:none --sparse "$url" "$repodir" && \
+                git -C "$repodir" sparse-checkout set "$source" && \
+                return 0
+                
+                attempt=$((attempt + 1))
+                [ $attempt -le $max_attempts ] && sleep 5
+              done
+              
+              return 1
+            }
+
+            # 使用：
+            if ! clone_with_retry "$url" "$repodir" "$source"; then
+              echo "ERROR: 克隆失败 (3次尝试后) - $url"
+              continue
+            fi
+
             git -C "$repodir" sparse-checkout set "$source"
 
             # 在sparse-checkout后立即验证
@@ -135,8 +163,8 @@ jobs:
             dest="./e/${target}"
             mkdir -p "$dest"
             cp -r "$repodir/$source"/* "$dest/" 2>/dev/null || true
-            
-            # 生成缺失的 README.md
+
+            # ✨ 递归生成README.md
             generate_readme_recursive "$dest" "$counter" "1"
           done
       # ✨ sparseClone EOF
