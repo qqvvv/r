@@ -46,12 +46,8 @@ jobs:
             local dir="$1"
             local level="${2:-1}"
             
-            # 安全检查：确保dir是目录
-            if [ ! -d "$dir" ]; then
-              return
-            fi
+            [ ! -d "$dir" ] && return
             
-            # 只在目录中创建README.md
             if [ ! -f "$dir/README.md" ]; then
               {
                 echo "# $(basename "$dir")"
@@ -59,12 +55,10 @@ jobs:
               } > "$dir/README.md"
             fi
             
-            # ✨ 正确的遍历方式（处理空格）
-            while IFS= read -r -d '' subdir; do
-              if [ -d "$subdir" ]; then
-                generate_readme_recursive "$subdir" "$((level+1))"
-              fi
-            done <<(find "$dir" -maxdepth 1 -type d -print0)
+            # 使用管道避免subshell问题
+            find "$dir" -maxdepth 1 -type d -print0 2>/dev/null | while IFS= read -r -d '' subdir; do
+              [ -d "$subdir" ] && generate_readme_recursive "$subdir" "$((level+1))"
+            done
           }
 
           # mount external repository
