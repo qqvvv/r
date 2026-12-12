@@ -72,12 +72,18 @@ jobs:
               } > "$dir/README.md"
             fi
             
-            # ✨ 使用管道替代重定向
-            find "$dir" -maxdepth 1 -type d -print0 | while IFS= read -r -d '' subdir; do
+            # ✨ 使用临时文件
+            local tmpfile
+            tmpfile=$(mktemp)
+            find "$dir" -maxdepth 1 -type d -print0 > "$tmpfile"
+            
+            while IFS= read -r -d '' subdir; do
               if [ -d "$subdir" ]; then
                 generate_readme_recursive "$subdir" "$((level+1))"
               fi
-            done
+            done < "$tmpfile"
+            
+            rm -f "$tmpfile"
           }
           
           for repo in "${repos[@]}"; do
