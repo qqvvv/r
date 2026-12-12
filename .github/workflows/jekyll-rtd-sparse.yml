@@ -36,12 +36,27 @@ jobs:
           trap "rm -rf $tmpdir" EXIT
           
           repos=(
-            "https://github.com/qqvvv/m.git|d"
+            "https://github.com/qqvvv/r.git|d"
             "https://github.com/h01000110/windows-95.git|_posts"
             "https://github.com/mmistakes/so-simple-theme.git|docs/_recipes"
           )
 
-          # ✨ 修复的递归函数（处理空格和特殊字符）
+          # mount external repository
+          mkdir -p ./e
+          counter=0
+          {
+            echo "---"
+            echo "sort: $((++counter))"
+            echo "---"
+            echo "# external directory"
+            echo "sort: $((++counter))"
+            echo "\`\`\`"
+            echo '{% include list.liquid all=true %}'
+            echo "\`\`\`"
+            echo '{% include list.liquid all=true %}'
+          } > "./e/README.md"
+
+          # ✨ 递归函数（最稳定版本）
           generate_readme_recursive() {
             local dir="$1"
             local level="${2:-1}"
@@ -60,21 +75,29 @@ jobs:
               [ -d "$subdir" ] && generate_readme_recursive "$subdir" "$((level+1))"
             done
           }
-
-          # mount external repository
-          mkdir -p ./e
-          counter=0
-          {
-            echo "---"
-            echo "sort: $((++counter))"
-            echo "---"
-            echo "# external directory"
-            echo "sort: $((++counter))"
-            echo "\`\`\`"
-            echo '{% include list.liquid all=true %}'
-            echo "\`\`\`"
-            echo '{% include list.liquid all=true %}'
-          } > "./e/README.md"
+          clone_with_retry() {
+            local url="$1"
+            local repodir="$2"
+            local source="$3"
+            local max_attempts=3
+            local attempt=1
+            
+            while [ $attempt -le $max_attempts ]; do
+              echo "尝试克隆 (第 $attempt/$max_attempts 次): $url"
+              
+              [ -d "$repodir" ] && rm -rf "$repodir"
+              
+              if git clone --depth 1 --filter=blob:none --sparse "$url" "$repodir" 2>&1 && \
+                git -C "$repodir" sparse-checkout set "$source" 2>&1; then
+                return 0
+              fi
+              
+              attempt=$((attempt + 1))
+              [ $attempt -le $max_attempts ] && sleep 5
+            done
+            
+            return 1
+          }
           
           for repo in "${repos[@]}"; do
             IFS='|' read -r url source target <<< "$repo"
@@ -102,17 +125,14 @@ jobs:
             # 验证路径是否存在。使用 || 合并则内容不显示，claude-haiku建议分开，而非 \|\| 
             if [ ! -d "$repodir/$source" ]; then
               echo "ERROR: 路径不存在 - $repodir/$source"
-              echo "📂 仓库结构:"
-              find "$repodir" -type d | head -10
               continue
             fi
             
             dest="./e/${target}"
             mkdir -p "$dest"
             cp -r "$repodir/$source"/* "$dest/" 2>/dev/null || true
-
+            
             echo "✅ 已复制到: $dest"
-            # 递归生成README.md
             generate_readme_recursive "$dest"
           done
       # ✨ sparseClone EOF
