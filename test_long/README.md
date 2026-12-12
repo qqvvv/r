@@ -2,7 +2,7 @@
 sort: 22
 ---
 
-# 模板示例
+# Test Documentation
 
 ```
 {% raw %}{% include list.liquid all=true %}{% endraw %}
