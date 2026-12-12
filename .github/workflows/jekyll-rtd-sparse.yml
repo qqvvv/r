@@ -64,7 +64,7 @@ jobs:
               if [ -d "$subdir" ]; then
                 generate_readme_recursive "$subdir" "$((level+1))"
               fi
-            done < \<(find "$dir" -maxdepth 1 -type d -print0)
+            done < <\(find "$dir" -maxdepth 1 -type d -print0)
           }
 
           # mount external repository
