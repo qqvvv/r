@@ -1,0 +1,185 @@
+# Sample workflow for building and deploying a Jekyll site to GitHub Pages
+name: Deploy Jekyll with GitHub Pages dependencies preinstalled
+
+on:
+  # Runs on pushes targeting the default branch
+  push:
+    branches: ["main"]
+
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch:
+
+# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
+# However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  # Build job
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # ✨ jekyll-rtd-clone
+      - name: Clone notes with sparse-checkout
+        run: |
+          tmpdir=$(mktemp -d)
+          trap "rm -rf $tmpdir" EXIT
+          
+          repos=(
+            "https://github.com/qqvvv/m.git|d"
+            "https://github.com/h01000110/windows-95.git|_posts"
+          )
+
+          mkdir -p ./e
+          counter=0
+          {
+            echo "---"
+            echo "sort: $((++counter))"
+            echo "---"
+            echo "# mount external repository"
+            echo "sort: $((++counter))"
+            echo "\`\`\`"
+            echo '{% include list.liquid all=true %}'
+            echo "\`\`\`"
+            echo '{% include list.liquid all=true %}'
+          } > "./e/README.md"
+
+          # ✨ 新增：目录名规范化函数
+          normalize_dirname() {
+            local name="$1"
+            
+            # 1. 空格和下划线转减号
+            name="$(echo "$name" | sed 's/[ _]/-/g')"
+            
+            # 2. 删除其他特殊字符
+            name="$(echo "$name" | sed 's/[^a-zA-Z0-9-]//g')"
+            
+            # 3. 多个减号合并为一个
+            name="$(echo "$name" | sed 's/-\{2,\}/-/g')"
+            
+            # 4. 移除开头和结尾的减号
+            name="$(echo "$name" | sed 's/^-\|-$//')"
+            
+            echo "$name"
+          }
+
+          # ✨ 新增：递归重命名所有空格和特殊字符
+          rename_special_chars_recursive() {
+            local dir="$1"
+            
+            [ ! -d "$dir" ] && return 0
+            
+            # 使用find -depth从最深层开始处理，避免路径改变问题
+            find "$dir" -depth \( -type f -o -type d \) | while read -r item; do
+              if [ -e "$item" ]; then
+                local dirname=$(dirname "$item")
+                local basename=$(basename "$item")
+                
+                # 替换空格和下划线为减号，删除其他特殊字符
+                local newname=$(echo "$basename" | sed 's/[ _]/-/g; s/[^a-zA-Z0-9.-]//g; s/-\{2,\}/-/g; s/^-\|-$//')
+                
+                # 如果名字改变了，重命名
+                if [ "$basename" != "$newname" ] && [ -n "$newname" ]; then
+                  local newpath="$dirname/$newname"
+                  if [ "$item" != "$newpath" ]; then
+                    mv "$item" "$newpath" 2>/dev/null || true
+                    echo "  重命名: $basename → $newname"
+                  fi
+                fi
+              fi
+            done
+            
+            return 0
+          }
+
+          # 递归函数（稳定for）
+          generate_readme_recursive() {
+            local dir="$1"
+            local level="${2:-1}"
+            
+            [ ! -d "$dir" ] && return 0
+            
+            if [ ! -f "$dir/README.md" ]; then
+              {
+                echo "# $(basename "$dir")"
+                echo "level: $level"
+              } > "$dir/README.md"
+            fi
+            
+            # 直接for循环，无子shell问题
+            for subdir in "$dir"/*; do
+              if [ -d "$subdir" ]; then
+                generate_readme_recursive "$subdir" "$((level+1))"
+              fi
+            done
+            
+            return 0
+          }
+          
+          for repo in "${repos[@]}"; do
+            IFS='|' read -r url source target <<< "$repo"
+            reponame=$(basename "$url" .git)
+            repodir="$tmpdir/$reponame"
+
+            # 如果仓库路径为空，则跳过此仓库
+            if [ -z "$source" ]; then
+              echo "SKIP: 仓库路径为空 - $url"
+              continue
+            fi
+
+            target="${target:-$(basename "$source")}"
+            # ✨ 使用新的规范化函数
+            target="$(normalize_dirname "$target")"
+            
+            git clone --depth 1 --filter=blob:none --sparse "$url" "$repodir"
+            git -C "$repodir" sparse-checkout set "$source"
+
+            # 验证路径是否存在。使用 || 合并则内容不显示，claude-haiku建议分开，而非 \||
+            if [ ! -d "$repodir/$source" ]; then
+              echo "ERROR: 路径不存在 - $repodir/$source"
+              continue
+            fi
+
+            dest="./e/${target}"
+            mkdir -p "$dest"
+            cp -r "$repodir/$source"/* "$dest/" 2>/dev/null || true
+
+            # ✨ 新增：重命名所有空格和特殊字符
+            rename_special_chars_recursive "$dest"
+            
+            # 递归生成README.md
+            generate_readme_recursive "$dest"
+          done
+      # ✨ jekyll-rtd-clone EOF
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - name: Build with Jekyll
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./
+          destination: ./_site
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+
+  # Deployment job
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
