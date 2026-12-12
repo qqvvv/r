@@ -85,6 +85,10 @@ jobs:
               continue
             fi
 
+            dest="./e/${target}"
+            mkdir -p "$dest"
+            cp -r "$repodir/$source"/* "$dest/" 2>/dev/null || true
+
             # 添加递归函数
             generate_readme_recursive() {
               local dir="$1"
@@ -106,10 +110,6 @@ jobs:
                 done
               fi
             }
-            
-            dest="./e/${target}"
-            mkdir -p "$dest"
-            cp -r "$repodir/$source"/* "$dest/" 2>/dev/null || true
             
             # 递归生成README.md
             generate_readme_recursive "$dest" "$counter" "1"
