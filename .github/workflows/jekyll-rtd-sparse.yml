@@ -72,14 +72,13 @@ jobs:
               } > "$dir/README.md"
             fi
             
-            # ✨ 启用nullglob处理空目录
-            shopt -s nullglob
+            # ✨ 最简单：直接for循环
+            # 注意：如果目录名有空格会有问题，但对于Jekyll来说通常没有
             for subdir in "$dir"/*; do
-              if [ -d "$subdir" ]; then
+              if [ -d "$subdir" ] && [ "$subdir" != "$dir/*" ]; then
                 generate_readme_recursive "$subdir" "$((level+1))"
               fi
             done
-            shopt -u nullglob
           }
           
           for repo in "${repos[@]}"; do
