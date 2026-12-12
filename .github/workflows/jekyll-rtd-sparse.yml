@@ -29,26 +29,24 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # ✨ sparseClone
+      # ✨ jekyll-rtd-clone
       - name: Clone notes with sparse-checkout
         run: |
           tmpdir=$(mktemp -d)
           trap "rm -rf $tmpdir" EXIT
           
           repos=(
-            "https://github.com/qqvvv/m.git|d"
+            "https://github.com/qqvvv/r.git|d"
             "https://github.com/h01000110/windows-95.git|_posts"
-            "https://github.com/mmistakes/so-simple-theme.git|docs/_recipes"
           )
 
-          # mount external repository
           mkdir -p ./e
           counter=0
           {
             echo "---"
             echo "sort: $((++counter))"
             echo "---"
-            echo "# external directory"
+            echo "# mount external repository"
             echo "sort: $((++counter))"
             echo "\`\`\`"
             echo '{% include list.liquid all=true %}'
@@ -56,7 +54,7 @@ jobs:
             echo '{% include list.liquid all=true %}'
           } > "./e/README.md"
 
-          # ✨ 递归函数（方案C - 最稳定）
+          # 递归函数（稳定for）
           generate_readme_recursive() {
             local dir="$1"
             local level="${2:-1}"
@@ -70,7 +68,7 @@ jobs:
               } > "$dir/README.md"
             fi
             
-            # ✨ 直接for循环，无子shell问题
+            # 直接for循环，无子shell问题
             for subdir in "$dir"/*; do
               if [ -d "$subdir" ]; then
                 generate_readme_recursive "$subdir" "$((level+1))"
@@ -79,7 +77,7 @@ jobs:
             
             return 0
           }
-
+          
           for repo in "${repos[@]}"; do
             IFS='|' read -r url source target <<< "$repo"
             reponame=$(basename "$url" .git)
@@ -95,28 +93,28 @@ jobs:
             if [ -z "$target" ]; then
               target="$(basename "$source")"
             fi
-
-            # 仅清理 target（目录名），不动 source（实际路径）NO_underline_show_post
+            
+            # 仅清理 target（目录名），不动 source（实际路径）。show_post-no-underline
             target="$(echo "$target" | sed 's/[^a-zA-Z0-9-]//g')"
             echo "DEBUG: url=$url, source=$source, target=$target"
             
             git clone --depth 1 --filter=blob:none --sparse "$url" "$repodir"
             git -C "$repodir" sparse-checkout set "$source"
 
-            # 验证路径是否存在。使用 || 合并则内容不显示，claude-haiku建议分开，而非 \|\| 
+            # 验证路径是否存在。使用 || 合并则内容不显示，claude-haiku建议分开，而非 \||
             if [ ! -d "$repodir/$source" ]; then
               echo "ERROR: 路径不存在 - $repodir/$source"
               continue
             fi
-            
+
             dest="./e/${target}"
             mkdir -p "$dest"
             cp -r "$repodir/$source"/* "$dest/" 2>/dev/null || true
             
-            # 生成缺失的 README.md
+            # 递归生成README.md
             generate_readme_recursive "$dest"
           done
-      # ✨ sparseClone EOF
+      # ✨ jekyll-rtd-clone EOF
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
