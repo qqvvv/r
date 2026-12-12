@@ -61,9 +61,7 @@ jobs:
             local dir="$1"
             local level="${2:-1}"
             
-            if [ ! -d "$dir" ]; then
-              return
-            fi
+            [ ! -d "$dir" ] && return
             
             if [ ! -f "$dir/README.md" ]; then
               {
@@ -72,12 +70,9 @@ jobs:
               } > "$dir/README.md"
             fi
             
-            # ✨ 最简单：直接for循环
-            # 注意：如果目录名有空格会有问题，但对于Jekyll来说通常没有
-            for subdir in "$dir"/*; do
-              if [ -d "$subdir" ] && [ "$subdir" != "$dir/*" ]; then
-                generate_readme_recursive "$subdir" "$((level+1))"
-              fi
+            # 使用管道避免subshell问题
+            find "$dir" -maxdepth 1 -type d -print0 2>/dev/null | while IFS= read -r -d '' subdir; do
+              [ -d "$subdir" ] && generate_readme_recursive "$subdir" "$((level+1))"
             done
           }
           
@@ -114,13 +109,7 @@ jobs:
             mkdir -p "$dest"
             cp -r "$repodir/$source"/* "$dest/" 2>/dev/null || true
             
-            # 生成缺失的 README.md
-            if [ ! -f "$dest/README.md" ]; then
-              {
-                echo "# ${target}"
-                echo "subDirectory: $((++counter))"
-              } > "$dest/README.md"
-            fi
+            generate_readme_recursive "$dest"
           done
       # ✨ sparseClone EOF
 
