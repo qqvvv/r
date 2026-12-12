@@ -36,7 +36,7 @@ jobs:
           trap "rm -rf $tmpdir" EXIT
 
           repos=(
-            "https://github.com/qqvvv/r.git|d"
+            "https://github.com/qqvvv/m.git|d"
             "https://github.com/h01000110/windows-95.git|_posts"
             "https://github.com/mmistakes/so-simple-theme.git|docs/_recipes"
           )
@@ -67,18 +67,13 @@ jobs:
               } > "$dir/README.md"
             fi
             
-            # ✨ 使用临时文件
-            local tmpfile
-            tmpfile=$(mktemp)
-            find "$dir" -maxdepth 1 -type d -print0 > "$tmpfile"
-            
-            while IFS= read -r -d '' subdir; do
-              if [ -d "$subdir" ]; then
+            # ✨ 最简单：直接for循环
+            # 注意：如果目录名有空格会有问题，但对于Jekyll来说通常没有
+            for subdir in "$dir"/*; do
+              if [ -d "$subdir" ] && [ "$subdir" != "$dir/*" ]; then
                 generate_readme_recursive "$subdir" "$((level+1))"
               fi
-            done < "$tmpfile"
-            
-            rm -f "$tmpfile"
+            done
           }
 
           clone_with_retry() {
