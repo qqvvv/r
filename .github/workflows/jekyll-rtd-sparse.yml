@@ -41,6 +41,32 @@ jobs:
             "https://github.com/mmistakes/so-simple-theme.git|docs/_recipes"
           )
 
+          # ✨ 修复的递归函数（处理空格和特殊字符）
+          generate_readme_recursive() {
+            local dir="$1"
+            local level="${2:-1}"
+            
+            # 安全检查：确保dir是目录
+            if [ ! -d "$dir" ]; then
+              return
+            fi
+            
+            # 只在目录中创建README.md
+            if [ ! -f "$dir/README.md" ]; then
+              {
+                echo "# $(basename "$dir")"
+                echo "level: $level"
+              } > "$dir/README.md"
+            fi
+            
+            # ✨ 正确的遍历方式（处理空格）
+            while IFS= read -r -d '' subdir; do
+              if [ -d "$subdir" ]; then
+                generate_readme_recursive "$subdir" "$((level+1))"
+              fi
+            done < <(find "$dir" -maxdepth 1 -type d -print0)
+          }
+
           # mount external repository
           mkdir -p ./e
           counter=0
@@ -55,28 +81,6 @@ jobs:
             echo "\`\`\`"
             echo '{% include list.liquid all=true %}'
           } > "./e/README.md"
-
-          # 添加递归函数
-          generate_readme_recursive() {
-            local dir="$1"
-            local base_counter="$2"
-            local level="$3"
-            
-            if [ ! -f "$dir/README.md" ]; then
-              {
-                echo "# $(basename "$dir")"
-                echo "level: ${level:-1}"
-                echo "timestamp: $(date)"
-              } > "$dir/README.md"
-            fi
-            
-            # 递归子目录
-            if [ -d "$dir" ]; then
-              for subdir in "$dir"/*; do
-                [ -d "$subdir" ] %s&& generate_readme_recursive "$subdir" "$base_counter" "$((level+1))"
-              done
-            fi
-          }
           
           for repo in "${repos[@]}"; do
             IFS='|' read -r url source target <<< "$repo"
@@ -104,15 +108,18 @@ jobs:
             # 验证路径是否存在。使用 || 合并则内容不显示，claude-haiku建议分开，而非 \|\| 
             if [ ! -d "$repodir/$source" ]; then
               echo "ERROR: 路径不存在 - $repodir/$source"
+              echo "📂 仓库结构:"
+              find "$repodir" -type d | head -10
               continue
             fi
             
             dest="./e/${target}"
             mkdir -p "$dest"
             cp -r "$repodir/$source"/* "$dest/" 2>/dev/null || true
-            
+
+            echo "✅ 已复制到: $dest"
             # 递归生成README.md
-            generate_readme_recursive "$dest" "$counter" "1"
+            generate_readme_recursive "$dest"
           done
       # ✨ sparseClone EOF
 
