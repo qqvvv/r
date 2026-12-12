@@ -56,14 +56,12 @@ jobs:
             echo '{% include list.liquid all=true %}'
           } > "./e/README.md"
 
-          # ✨ 递归函数（最稳定版本）
+          # ✨ 递归函数（方案C - 最稳定）
           generate_readme_recursive() {
             local dir="$1"
             local level="${2:-1}"
             
-            if [ ! -d "$dir" ]; then
-              return
-            fi
+            [ ! -d "$dir" ] && return 0
             
             if [ ! -f "$dir/README.md" ]; then
               {
@@ -72,14 +70,16 @@ jobs:
               } > "$dir/README.md"
             fi
             
-            # ✨ 使用管道替代重定向
-            find "$dir" -maxdepth 1 -type d -print0 | while IFS= read -r -d '' subdir; do
+            # ✨ 直接for循环，无子shell问题
+            for subdir in "$dir"/*; do
               if [ -d "$subdir" ]; then
                 generate_readme_recursive "$subdir" "$((level+1))"
               fi
             done
+            
+            return 0
           }
-          
+
           for repo in "${repos[@]}"; do
             IFS='|' read -r url source target <<< "$repo"
             reponame=$(basename "$url" .git)
@@ -113,6 +113,7 @@ jobs:
             mkdir -p "$dest"
             cp -r "$repodir/$source"/* "$dest/" 2>/dev/null || true
             
+            # 生成缺失的 README.md
             generate_readme_recursive "$dest"
           done
       # ✨ sparseClone EOF
