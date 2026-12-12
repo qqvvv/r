@@ -72,14 +72,18 @@ jobs:
               } > "$dir/README.md"
             fi
             
-            # ✨ 启用nullglob处理空目录
-            shopt -s nullglob
-            for subdir in "$dir"/*; do
+            # ✨ 使用临时文件
+            local tmpfile
+            tmpfile=$(mktemp)
+            find "$dir" -maxdepth 1 -type d -print0 > "$tmpfile"
+            
+            while IFS= read -r -d '' subdir; do
               if [ -d "$subdir" ]; then
                 generate_readme_recursive "$subdir" "$((level+1))"
               fi
-            done
-            shopt -u nullglob
+            done < "$tmpfile"
+            
+            rm -f "$tmpfile"
           }
           
           for repo in "${repos[@]}"; do
