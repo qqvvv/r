@@ -79,6 +79,16 @@ jobs:
             git clone --depth 1 --filter=blob:none --sparse "$url" "$repodir"
             git -C "$repodir" sparse-checkout set "$source"
 
+            # 在sparse-checkout后立即验证
+            if [ ! -d "$repodir/$source" ]; then
+              echo "ERROR: 路径不存在 - $repodir/$source"
+              echo "仓库内容："
+              ls -la "$repodir/" || true
+              echo "---"
+              find "$repodir" -type d | head -20 || true
+              continue
+            fi
+
             # 验证路径是否存在。使用 || 合并则内容不显示，claude-haiku建议分开，而非 \|\| 
             if [ ! -d "$repodir/$source" ]; then
               echo "ERROR: 路径不存在 - $repodir/$source"
@@ -102,7 +112,7 @@ jobs:
               # 递归子目录
               if [ -d "$dir" ]; then
                 for subdir in "$dir"/*; do
-                  [ -d "$subdir" ] & & generate_readme_recursive "$subdir" "$base_counter" "$((level+1))"
+                  [ -d "$subdir" ] && generate_readme_recursive "$subdir" "$base_counter" "$((level+1))"
                 done
               fi
             }
