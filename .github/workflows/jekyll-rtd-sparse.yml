@@ -55,6 +55,28 @@ jobs:
             echo "\`\`\`"
             echo '{% include list.liquid all=true %}'
           } > "./e/README.md"
+
+          # 添加递归函数
+          generate_readme_recursive() {
+            local dir="$1"
+            local base_counter="$2"
+            local level="$3"
+            
+            if [ ! -f "$dir/README.md" ]; then
+              {
+                echo "# $(basename "$dir")"
+                echo "level: ${level:-1}"
+                echo "timestamp: $(date)"
+              } > "$dir/README.md"
+            fi
+            
+            # 递归子目录
+            if [ -d "$dir" ]; then
+              for subdir in "$dir"/*; do
+                [ -d "$subdir" ] && generate_readme_recursive "$subdir" "$base_counter" "$((level+1))"
+              done
+            fi
+          }
           
           for repo in "${repos[@]}"; do
             IFS='|' read -r url source target <<< "$repo"
@@ -77,94 +99,19 @@ jobs:
             echo "DEBUG: url=$url, source=$source, target=$target"
             
             git clone --depth 1 --filter=blob:none --sparse "$url" "$repodir"
-
-            # ✨ 添加这些调试行
-            if [ $? -ne 0 ]; then
-              echo "ERROR: git clone 失败 - $url"
-              echo "repodir: $repodir"
-              exit 1
-            fi
             git -C "$repodir" sparse-checkout set "$source"
-            # ✨ 也检查这个命令
-            if [ $? -ne 0 ]; then
-              echo "ERROR: sparse-checkout 失败"
-              echo "source: $source"
-              exit 1
-            fi
-
-            # 添加重试机制
-            clone_with_retry() {
-              local url="$1"
-              local repodir="$2"
-              local source="$3"
-              local max_attempts=3
-              local attempt=1
-              
-              while [ $attempt -le $max_attempts ]; do
-                echo "尝试克隆 (第 $attempt/$max_attempts 次)..."
-                
-                git clone --depth 1 --filter=blob:none --sparse "$url" "$repodir" && \
-                git -C "$repodir" sparse-checkout set "$source" && \
-                return 0
-                
-                attempt=$((attempt + 1))
-                [ $attempt -le $max_attempts ] && sleep 5
-              done
-              
-              return 1
-            }
-
-            # 使用：
-            if ! clone_with_retry "$url" "$repodir" "$source"; then
-              echo "ERROR: 克隆失败 (3次尝试后) - $url"
-              continue
-            fi
-
-            git -C "$repodir" sparse-checkout set "$source"
-
-            # 在sparse-checkout后立即验证
-            if [ ! -d "$repodir/$source" ]; then
-              echo "ERROR: 路径不存在 - $repodir/$source"
-              echo "仓库内容："
-              ls -la "$repodir/" || true
-              echo "---"
-              find "$repodir" -type d | head -20 || true
-              continue
-            fi
 
             # 验证路径是否存在。使用 || 合并则内容不显示，claude-haiku建议分开，而非 \|\| 
             if [ ! -d "$repodir/$source" ]; then
               echo "ERROR: 路径不存在 - $repodir/$source"
               continue
             fi
-
-            # 添加递归函数
-            generate_readme_recursive() {
-              local dir="$1"
-              local base_counter="$2"
-              local level="$3"
-              
-              if [ ! -f "$dir/README.md" ]; then
-                {
-                  echo "# $(basename "$dir")"
-                  echo "level: ${level:-1}"
-                  echo "timestamp: $(date)"
-                } > "$dir/README.md"
-              fi
-              
-              # 递归子目录
-              if [ -d "$dir" ]; then
-                for subdir in "$dir"/*; do
-                  [ -d "$subdir" ] && generate_readme_recursive "$subdir" "$base_counter" "$((level+1))"
-                done
-              fi
-            }
             
             dest="./e/${target}"
             mkdir -p "$dest"
             cp -r "$repodir/$source"/* "$dest/" 2>/dev/null || true
-
-            # ✨ 递归生成README.md
+            
+            # 递归生成README.md
             generate_readme_recursive "$dest" "$counter" "1"
           done
       # ✨ sparseClone EOF
