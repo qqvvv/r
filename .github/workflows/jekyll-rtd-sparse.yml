@@ -55,7 +55,7 @@ jobs:
           } > "./e/README.md"
 
           # 统一配置规范化规则（DRY原则）
-          NORMALIZE_RULES=('s/[ _]/-/g' 's/[^a-zA-Z0-9.\-\u4e00-\u9fa5]//g' 's/-\{2,\}/-/g' 's/^-\|-$//')
+          NORMALIZE_RULES=('s/[ _]/-/g' 's/[^a-zA-Z0-9.-\-\u4e00-\u9fa5]//g' 's/-\{2,\}/-/g' 's/^-\|-$//')
           apply_normalization() {
             local name="$1"
             for rule in "${NORMALIZE_RULES[@]}"; do
