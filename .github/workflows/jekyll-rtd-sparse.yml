@@ -55,16 +55,12 @@ jobs:
           } > "./e/README.md"
 
           # 统一配置规范化规则（DRY原则）
-          NORMALIZE_RULES=('s/[ _]/-/g' 's/[^a-zA-Z0-9.-]//g' 's/-\{2,\}/-/g' 's/^-\|-$//')
-
-          # 方案A：保留中文字符
+          NORMALIZE_RULES=('s/[ _]/-/g' 's/[^a-zA-Z0-9.\-\u4e00-\u9fa5]//g' 's/-\{2,\}/-/g' 's/^-\|-$//')
           apply_normalization() {
             local name="$1"
-            # 只处理"坏"字符，保留中文
-            name="$(echo "$name" | sed 's/[ _]/-/g')"                    # 空格下划线→减号
-            name="$(echo "$name" | sed 's/[^a-zA-Z0-9.\-\u4e00-\u9fa5]//g')" # 删除其他特殊字符，但保留中文
-            name="$(echo "$name" | sed 's/-\{2,\}/-/g')"                 # 多减号合并
-            name="$(echo "$name" | sed 's/^-\|-$//')"                    # 去除首尾减号
+            for rule in "${NORMALIZE_RULES[@]}"; do
+              name="$(echo "$name" | sed "$rule")"
+            done
             echo "$name"
           }
 
@@ -122,11 +118,9 @@ jobs:
               continue
             fi
 
-            # 规范化目标目录名
+            # target 仅当为空时才赋值为 source 的 basename
             target="${target:-$(basename "$source")}"
             target="$(apply_normalization "$target")"
-
-            
             
             # 仅清理 target（目录名），不动 source（实际路径）。show_post-no-underline
             target="$(echo "$target" | sed 's/[^a-zA-Z0-9-]//g')"
@@ -145,10 +139,10 @@ jobs:
             mkdir -p "$dest"
             cp -r "$repodir/$source"/* "$dest/" 2>/dev/null || true
 
-            # 重命名特殊字符
+            # 重命名所有空格和特殊字符
             rename_special_chars_recursive "$dest"
 
-             # 递归生成README.md
+            # 递归生成README.md
             generate_readme_recursive "$dest"
           done
       # ✨ jekyll-rtd-clone EOF
