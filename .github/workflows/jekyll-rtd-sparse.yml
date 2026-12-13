@@ -65,11 +65,6 @@ jobs:
             echo "$name"
           }
 
-          # 然后两个函数都调用 apply_normalization
-          normalize_dirname() {
-            apply_normalization "$1"
-          }
-
           # 高层封装2：递归重命名
           rename_special_chars_recursive() {
             local dir="$1"
@@ -79,7 +74,7 @@ jobs:
               if [ -e "$item" ]; then
                 local dirname=$(dirname "$item")
                 local basename=$(basename "$item")
-                local newname=$(normalize_name "$basename")
+                local newname=$(apply_normalization "$basename")
                 
                 if [ "$basename" != "$newname" ] && [ -n "$newname" ]; then
                   local newpath="$dirname/$newname"
@@ -126,7 +121,7 @@ jobs:
 
             # 规范化目标目录名
             target="${target:-$(basename "$source")}"
-            target="$(normalize_dirname "$target")"
+            target="$(apply_normalization "$target")"
 
             
             
