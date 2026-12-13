@@ -56,40 +56,44 @@ jobs:
 
           # 统一配置规范化规则（DRY原则）
           NORMALIZE_RULES=('s/[ _]/-/g' 's/[^a-zA-Z0-9.-]//g' 's/-\{2,\}/-/g' 's/^-\|-$//')
+          
           # 放弃用sed处理Unicode，改用Bash字符串操作
           apply_normalization() {
             local name="$1"
             local result=""
-            local i char
+            local i
             
-            # 第一遍：处理每个字符
+            # 遍历每个字符
             for ((i = 0; i < ${#name}; i++)); do
-              char="${name:$i:1}"
+              local char="${name:$i:1}"
+              local code=$(printf '%d' "'$char")
               
-              # 检查是否是空格或下划线 → 转减号
-              if [[ "$char" == " " || "$char" == "_" ]]; then
-                result+="-"
-              # 检查是否是字母、数字、点号 → 保留
-              elif [[ "$char" =~ [a-zA-Z0-9.] ]]; then
+              # ASCII 字母数字点号
+              if [[ $char =~ [a-zA-Z0-9.] ]]; then
                 result+="$char"
-              # 检查是否是中文 (Unicode范围 0x4e00-0x9fa5)
-              elif (( $(printf '%d' "'$char") >= 0x4e00 && $(printf '%d' "'$char") <= 0x9fa5 )); then
+              # 中文字符范围：\u4e00-\u9fa5
+              elif (( code >= 0x4e00 && code <= 0x9fa5 )); then
                 result+="$char"
-              # 检查是否是减号 → 保留（会在后面合并）
-              elif [[ "$char" == "-" ]]; then
+              # 空格和下划线转减号
+              elif [[ $char =~ [\ _] ]]; then
                 result+="-"
+              # 其他字符删除（包括减号冗余）
+              elif [[ $char != "-" ]]; then
+                continue
+              else
+                result+="$char"
               fi
-              # 其他字符丢弃（不加任何东西）
             done
             
-            # 第二遍：多个减号合并为一个
-            while [[ "$result" == *"--"* ]]; do
+            # 多个减号合并
+            result="${result//-{2,}/-}"  # 注意：Bash不支持{2,}，用循环替换
+            while [[ $result == *--* ]]; do
               result="${result//--/-}"
             done
             
-            # 第三遍：去除首尾减号
-            result="${result#-}"      # 删除开头的减号
-            result="${result%-}"      # 删除结尾的减号
+            # 去除首尾减号
+            result="${result#-}"
+            result="${result%-}"
             
             echo "$result"
           }
