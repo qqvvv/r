@@ -62,31 +62,38 @@ jobs:
             local result=""
             local i char
             
+            # 第一遍：处理每个字符
             for ((i = 0; i < ${#name}; i++)); do
               char="${name:$i:1}"
               
-              if [[ "$char" == " " ]]; then
+              # 检查是否是空格或下划线 → 转减号
+              if [[ "$char" == " " || "$char" == "_" ]]; then
                 result+="-"
-              elif [[ "$char" == "_" ]]; then
-                result+="-"
+              # 检查是否是字母、数字、点号 → 保留
               elif [[ "$char" =~ [a-zA-Z0-9.] ]]; then
                 result+="$char"
+              # 检查是否是中文 (Unicode范围 0x4e00-0x9fa5)
               elif (( $(printf '%d' "'$char") >= 0x4e00 && $(printf '%d' "'$char") <= 0x9fa5 )); then
                 result+="$char"
+              # 检查是否是减号 → 保留（会在后面合并）
               elif [[ "$char" == "-" ]]; then
                 result+="-"
               fi
+              # 其他字符丢弃（不加任何东西）
             done
             
+            # 第二遍：多个减号合并为一个
             while [[ "$result" == *"--"* ]]; do
               result="${result//--/-}"
             done
             
-            result="${result#-}"
-            result="${result%-}"
+            # 第三遍：去除首尾减号
+            result="${result#-}"      # 删除开头的减号
+            result="${result%-}"      # 删除结尾的减号
             
             echo "$result"
           }
+
 
           # 高层封装2：递归重命名
           rename_special_chars_recursive() {
