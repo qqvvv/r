@@ -54,6 +54,41 @@ jobs:
             echo '{% include list.liquid all=true %}'
           } > "./e/README.md"
 
+          # 统一配置规范化规则（DRY原则）
+          NORMALIZE_RULES=('s/[ _]/-/g' 's/[^a-zA-Z0-9.-]//g' 's/-\{2,\}/-/g' 's/^-\|-$//')
+
+          apply_normalization() {
+            local name="$1"
+            for rule in "${NORMALIZE_RULES[@]}"; do
+              name="$(echo "$name" | sed "$rule")"
+            done
+            echo "$name"
+          }
+
+          # 然后两个函数都调用 apply_normalization
+          normalize_dirname() {
+            apply_normalization "$1"
+          }
+
+          # 高层封装2：递归重命名
+          rename_special_chars_recursive() {
+            local dir="$1"
+            [ ! -d "$dir" ] && return 0
+            
+            find "$dir" -depth \( -type f -o -type d \) | while read -r item; do
+              if [ -e "$item" ]; then
+                local dirname=$(dirname "$item")
+                local basename=$(basename "$item")
+                local newname=$(normalize_name "$basename")
+                
+                if [ "$basename" != "$newname" ] && [ -n "$newname" ]; then
+                  local newpath="$dirname/$newname"
+                  [ "$item" != "$newpath" ] && mv "$item" "$newpath" 2>/dev/null || true
+                fi
+              fi
+            done
+          }
+
           # 递归函数（稳定for）
           generate_readme_recursive() {
             local dir="$1"
@@ -89,10 +124,11 @@ jobs:
               continue
             fi
 
-            # target 仅当为空时才赋值为 source 的 basename
-            if [ -z "$target" ]; then
-              target="$(basename "$source")"
-            fi
+            # 规范化目标目录名
+            target="${target:-$(basename "$source")}"
+            target="$(normalize_dirname "$target")"
+
+            
             
             # 仅清理 target（目录名），不动 source（实际路径）。show_post-no-underline
             target="$(echo "$target" | sed 's/[^a-zA-Z0-9-]//g')"
@@ -110,8 +146,11 @@ jobs:
             dest="./e/${target}"
             mkdir -p "$dest"
             cp -r "$repodir/$source"/* "$dest/" 2>/dev/null || true
-            
-            # 递归生成README.md
+
+            # 重命名特殊字符
+            rename_special_chars_recursive "$dest"
+
+             # 递归生成README.md
             generate_readme_recursive "$dest"
           done
       # ✨ jekyll-rtd-clone EOF
