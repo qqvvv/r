@@ -55,14 +55,48 @@ jobs:
           } > "./e/README.md"
 
           # 统一配置规范化规则（DRY原则）
-          NORMALIZE_RULES=('s/[ _]/-/g' 's/[^a-zA-Z0-9.-\-\u4e00-\u9fa5]//g' 's/-\{2,\}/-/g' 's/^-\|-$//')
+          NORMALIZE_RULES=('s/[ _]/-/g' 's/[^a-zA-Z0-9.-]//g' 's/-\{2,\}/-/g' 's/^-\|-$//')
+          # 放弃用sed处理Unicode，改用Bash字符串操作
           apply_normalization() {
             local name="$1"
-            for rule in "${NORMALIZE_RULES[@]}"; do
-              name="$(echo "$name" | sed "$rule")"
+            local result=""
+            local i
+            
+            # 遍历每个字符
+            for ((i = 0; i < ${#name}; i++)); do
+              local char="${name:$i:1}"
+              local code=$(printf '%d' "'$char")
+              
+              # ASCII 字母数字点号
+              if [[ $char =~ [a-zA-Z0-9.] ]]; then
+                result+="$char"
+              # 中文字符范围：\u4e00-\u9fa5
+              elif (( code >= 0x4e00 && code <= 0x9fa5 )); then
+                result+="$char"
+              # 空格和下划线转减号
+              elif [[ $char =~ [\ _] ]]; then
+                result+="-"
+              # 其他字符删除（包括减号冗余）
+              elif [[ $char != "-" ]]; then
+                continue
+              else
+                result+="$char"
+              fi
             done
-            echo "$name"
+            
+            # 多个减号合并
+            result="${result//-{2,}/-}"  # 注意：Bash不支持{2,}，用循环替换
+            while [[ $result == *--* ]]; do
+              result="${result//--/-}"
+            done
+            
+            # 去除首尾减号
+            result="${result#-}"
+            result="${result%-}"
+            
+            echo "$result"
           }
+
 
           # 高层封装2：递归重命名
           rename_special_chars_recursive() {
