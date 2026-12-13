@@ -65,7 +65,7 @@ jobs:
             for ((i = 0; i < ${#name}; i++)); do
               char="${name:$i:1}"
               
-              if [[ "$char" == " " \|| "$char" == "_" ]]; then
+              if [[ "$char" == " " \|\| "$char" == "_" ]]; then
                 result+="-"
               elif [[ "$char" =~ [a-zA-Z0-9.] ]]; then
                 result+="$char"
