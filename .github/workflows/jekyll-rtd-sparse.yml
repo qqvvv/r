@@ -60,43 +60,31 @@ jobs:
           apply_normalization() {
             local name="$1"
             local result=""
-            local i
+            local i char
             
-            # 遍历每个字符
             for ((i = 0; i < ${#name}; i++)); do
-              local char="${name:$i:1}"
-              local code=$(printf '%d' "'$char")
+              char="${name:$i:1}"
               
-              # ASCII 字母数字点号
-              if [[ $char =~ [a-zA-Z0-9.] ]]; then
-                result+="$char"
-              # 中文字符范围：\u4e00-\u9fa5
-              elif (( code >= 0x4e00 && code <= 0x9fa5 )); then
-                result+="$char"
-              # 空格和下划线转减号
-              elif [[ $char =~ [\ _] ]]; then
+              if [[ "$char" == " " || "$char" == "_" ]]; then
                 result+="-"
-              # 其他字符删除（包括减号冗余）
-              elif [[ $char != "-" ]]; then
-                continue
-              else
+              elif [[ "$char" =~ [a-zA-Z0-9.] ]]; then
                 result+="$char"
+              elif (( $(printf '%d' "'$char") >= 0x4e00 && $(printf '%d' "'$char") <= 0x9fa5 )); then
+                result+="$char"
+              elif [[ "$char" == "-" ]]; then
+                result+="-"
               fi
             done
             
-            # 多个减号合并
-            result="${result//-{2,}/-}"  # 注意：Bash不支持{2,}，用循环替换
-            while [[ $result == *--* ]]; do
+            while [[ "$result" == *"--"* ]]; do
               result="${result//--/-}"
             done
             
-            # 去除首尾减号
             result="${result#-}"
             result="${result%-}"
             
             echo "$result"
           }
-
 
           # 高层封装2：递归重命名
           rename_special_chars_recursive() {
