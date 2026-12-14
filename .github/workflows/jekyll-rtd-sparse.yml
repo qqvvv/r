@@ -55,25 +55,39 @@ jobs:
           } > "./e/README.md"
 
           # 统一配置规范化规则（DRY原则）
-          NORMALIZE_RULES=('s/[ _]/-/g' 's/[^a-zA-Z0-9.-]//g' 's/-\{2,\}/-/g' 's/^-\|-$//')
           apply_normalization() {
             local name="$1"
+            local normalized=""
+            local i
             
-            # 1. 空格下划线转连字符
-            name="$(echo "$name" | sed 's/[ _]/-/g')"
+            # 预处理：空格下划线转连字符
+            name="${name// /-}"
+            name="${name//_/-}"
             
-            # 2. 删除特殊字符（保留中文）- 通过黑名单而非白名单
-            #    删除：控制字符、特殊符号，但保留：字母、数字、汉字、点、连字符
-            name="$(echo "$name" | sed -E 's/[^a-zA-Z0-9.\-[:space:]]*//g')"
+            # 逐字符处理（保留中文字符）
+            for ((i=0; i<${#name}; i++)); do
+              local char="${name:$i:1}"
+              local ascii
+              ascii=$(printf '%d' "'$char" 2>/dev/null || echo 0)
+              
+              # 保留：a-z(97-122) A-Z(65-90) 0-9(48-57) .(46) -(45) 以及中文(>127)
+              if [[ "$char" =~ [a-zA-Z0-9.\-] ]] || [ "$ascii" -gt 127 ]; then
+                normalized+="$char"
+              fi
+            done
             
-            # 3. 多个连字符压缩
-            name="$(echo "$name" | sed 's/-\{2,\}/-/g')"
+            # 压缩多个连字符
+            while [[ "$normalized" =~ -- ]]; do
+              normalized="${normalized//--/-}"
+            done
             
-            # 4. 删除首尾连字符
-            name="$(echo "$name" | sed 's/^-\|-$//g')"
+            # 删除首尾连字符
+            normalized="${normalized#-}"
+            normalized="${normalized%-}"
             
-            echo "$name"
+            echo "$normalized"
           }
+
 
           # 高层封装2：递归重命名
           rename_special_chars_recursive() {
