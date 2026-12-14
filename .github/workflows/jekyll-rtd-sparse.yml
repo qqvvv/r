@@ -55,13 +55,18 @@ jobs:
           } > "./e/README.md"
 
           # 统一配置规范化规则（DRY原则）
+          NORMALIZE_RULES=(
+            'perl -CSDL -pe "s/[ _]/-/g"'
+            'perl -CSDL -pe "s/[^\p{L}\p{N}.\-]//g"'
+            'perl -CSDL -pe "s/-{2,}/-/g"'
+            'perl -CSDL -pe "s/^-|-$//g"'
+          )
           apply_normalization() {
             local name="$1"
-            echo "$name" \
-              | PERL_UNICODE=AS perl -pe 's/[ _]/-/g' \
-              | PERL_UNICODE=AS perl -pe 's/[^\p{L}\p{N}.\-]//g' \
-              | PERL_UNICODE=AS perl -pe 's/-{2,}/-/g' \
-              | PERL_UNICODE=AS perl -pe 's/^-|-$//g'
+            for rule in "${NORMALIZE_RULES[@]}"; do
+              name="$(echo "$name" | PERL_UNICODE=AS eval "$rule")"
+            done
+            echo "$name"
           }
 
           # 高层封装2：递归重命名
