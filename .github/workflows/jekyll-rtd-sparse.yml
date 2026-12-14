@@ -58,7 +58,7 @@ jobs:
           # 统一配置规范化规则（DRY原则）
           NORMALIZE_RULES=(
             'perl -CSDL -pe "s/[ _]/-/g"'
-            # 'perl -CSDL -pe "s/[^\p{L}\p{N}.\-]//g"'
+            'perl -CSDL -pe "s/[^\p{L}\p{N}.\-]//g"'
             'perl -CSDL -pe "s/-{2,}/-/g"'
             'perl -CSDL -pe "s/^-|-$//g"'
           )
@@ -125,10 +125,8 @@ jobs:
 
             # target 仅当为空时才赋值为 source 的 basename。三元运算
             target="${target:-$(basename "$source")}"
+            # 仅清理 target（目录名），不动 source（实际路径）
             target="$(apply_normalization "$target")"
-
-            # 仅清理 target（目录名），不动 source（实际路径）。show_post-no-underline
-            target="$(echo "$target" | sed 's/[^a-zA-Z0-9-]//g')"
             echo "DEBUG: url=$url, source=$source, target=$target"
             
             git clone --depth 1 --filter=blob:none --sparse "$url" "$repodir"
