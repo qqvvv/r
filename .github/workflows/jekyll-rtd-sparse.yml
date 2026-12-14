@@ -57,37 +57,12 @@ jobs:
           # 统一配置规范化规则（DRY原则）
           apply_normalization() {
             local name="$1"
-            local normalized=""
-            local i
-            
-            # 预处理：空格下划线转连字符
-            name="${name// /-}"
-            name="${name//_/-}"
-            
-            # 逐字符处理（保留中文字符）
-            for ((i=0; i<${#name}; i++)); do
-              local char="${name:$i:1}"
-              local ascii
-              ascii=$(printf '%d' "'$char" 2>/dev/null || echo 0)
-              
-              # 保留：a-z(97-122) A-Z(65-90) 0-9(48-57) .(46) -(45) 以及中文(>127)
-              if [[ "$char" =~ [a-zA-Z0-9.\-] ]] || [ "$ascii" -gt 127 ]; then
-                normalized+="$char"
-              fi
-            done
-            
-            # 压缩多个连字符
-            while [[ "$normalized" =~ -- ]]; do
-              normalized="${normalized//--/-}"
-            done
-            
-            # 删除首尾连字符
-            normalized="${normalized#-}"
-            normalized="${normalized%-}"
-            
-            echo "$normalized"
+            echo "$name" \
+              | PERL_UNICODE=AS perl -pe 's/[ _]/-/g' \
+              | PERL_UNICODE=AS perl -pe 's/[^\p{L}\p{N}.\-]//g' \
+              | PERL_UNICODE=AS perl -pe 's/-{2,}/-/g' \
+              | PERL_UNICODE=AS perl -pe 's/^-|-$//g'
           }
-
 
           # 高层封装2：递归重命名
           rename_special_chars_recursive() {
