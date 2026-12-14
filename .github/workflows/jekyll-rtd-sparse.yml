@@ -31,10 +31,6 @@ jobs:
 
       # ✨ jekyll-rtd-clone
       - name: Clone notes with sparse-checkout
-        env:
-          PERL_UNICODE: AS
-          LC_ALL: C.UTF-8
-          LANG: C.UTF-8
         run: |
           tmpdir=$(mktemp -d)
           trap "rm -rf $tmpdir" EXIT
