@@ -38,6 +38,7 @@ jobs:
           repos=(
             "https://github.com/qqvvv/m.git|d"
             "https://github.com/h01000110/windows-95.git|_posts"
+            "https://github.com/mmistakes/so-simple-theme.git|docs/_recipes"
           )
 
           mkdir -p ./e
@@ -46,7 +47,7 @@ jobs:
             echo "---"
             echo "sort: $((++counter))"
             echo "---"
-            echo "# mount external repository"
+            echo "# external directory"
             echo "sort: $((++counter))"
             echo "\`\`\`"
             echo '{% include list.liquid all=true %}'
@@ -57,7 +58,7 @@ jobs:
           # 统一配置规范化规则（DRY原则）
           NORMALIZE_RULES=(
             'perl -CSDL -pe "s/[ _]/-/g"'
-            'perl -CSDL -pe "s/[^\p{L}\p{N}.\-]//g"'
+            # 'perl -CSDL -pe "s/[^\p{L}\p{N}.\-]//g"'
             'perl -CSDL -pe "s/-{2,}/-/g"'
             'perl -CSDL -pe "s/^-|-$//g"'
           )
@@ -88,7 +89,7 @@ jobs:
             done
           }
 
-          # 递归函数（稳定for）
+          # 递归函数（直接for循环，无子shell问题）
           generate_readme_recursive() {
             local dir="$1"
             local level="${2:-1}"
@@ -101,8 +102,7 @@ jobs:
                 echo "level: $level"
               } > "$dir/README.md"
             fi
-            
-            # 直接for循环，无子shell问题
+
             for subdir in "$dir"/*; do
               if [ -d "$subdir" ]; then
                 generate_readme_recursive "$subdir" "$((level+1))"
@@ -123,10 +123,10 @@ jobs:
               continue
             fi
 
-            # target 仅当为空时才赋值为 source 的 basename
+            # target 仅当为空时才赋值为 source 的 basename。三元运算
             target="${target:-$(basename "$source")}"
             target="$(apply_normalization "$target")"
-            
+
             # 仅清理 target（目录名），不动 source（实际路径）。show_post-no-underline
             target="$(echo "$target" | sed 's/[^a-zA-Z0-9-]//g')"
             echo "DEBUG: url=$url, source=$source, target=$target"
@@ -139,14 +139,18 @@ jobs:
               echo "ERROR: 路径不存在 - $repodir/$source"
               continue
             fi
-
+            
             dest="./e/${target}"
             mkdir -p "$dest"
-            cp -r "$repodir/$source"/* "$dest/" 2>/dev/null || true
+            if cp -r "$repodir/$source"/* "$dest/" 2>/dev/null; then
+              echo "文件复制成功"
+            else
+              echo "文件复制有问题，但继续执行"
+            fi
 
             # 重命名所有空格和特殊字符
             rename_special_chars_recursive "$dest"
-
+            
             # 递归生成README.md
             generate_readme_recursive "$dest"
           done
