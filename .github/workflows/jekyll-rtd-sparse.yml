@@ -31,6 +31,10 @@ jobs:
 
       # ✨ jekyll-rtd-clone
       - name: Clone notes with sparse-checkout
+        env:
+          PERL_UNICODE: AS
+          LC_ALL: C.UTF-8
+          LANG: C.UTF-8
         run: |
           tmpdir=$(mktemp -d)
           trap "rm -rf $tmpdir" EXIT
@@ -57,14 +61,11 @@ jobs:
           # 统一配置规范化规则（DRY原则）
           apply_normalization() {
             local name="$1"
-            perl -CSDL -e '
-              $_ = $ARGV[0];
-              s/[ _]/-/g;
-              s/[^\p{L}\p{N}.\-]//g;
-              s/-{2,}/-/g;
-              s/^-|-$//g;
-              print;
-            ' "$name"
+            echo "$name" \
+              | PERL_UNICODE=AS perl -pe 's/[ _]/-/g' \
+              | PERL_UNICODE=AS perl -pe 's/[^\p{L}\p{N}.\-]//g' \
+              | PERL_UNICODE=AS perl -pe 's/-{2,}/-/g' \
+              | PERL_UNICODE=AS perl -pe 's/^-|-$//g'
           }
 
           # 高层封装2：递归重命名
