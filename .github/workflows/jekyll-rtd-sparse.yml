@@ -54,12 +54,21 @@ jobs:
             echo '{% include list.liquid all=true %}'
           } > "./e/README.md"
 
-          # 统一配置规范化规则（DRY原则）
-          NORMALIZE_RULES=('s/[ _]/-/g' 's/[^a-zA-Z0-9.-\u4e00-\u9fa5]//g' 's/-\{2,\}/-/g' 's/^-\|-$//')
+          NORMALIZE_RULES=(
+            # 1. 空格和下划线转为连字符
+            'perl -pe "s/[ _]/-/g"'
+            # 2. 保留字母、数字、点、连字符、中文；删除其他特殊字符
+            'perl -pe "s/[^\p{L}\p{N}.\-]//g"'
+            # 3. 多个连字符压缩为单个
+            'perl -pe "s/-{2,}/-/g"'
+            # 4. 删除首尾连字符
+            'perl -pe "s/^-|-$//g"'
+          )
+
           apply_normalization() {
             local name="$1"
             for rule in "${NORMALIZE_RULES[@]}"; do
-              name="$(echo "$name" | sed "$rule")"
+              name="$(echo "$name" | eval "$rule")"
             done
             echo "$name"
           }
