@@ -40,7 +40,7 @@ jobs:
             "https://github.com/6cc/e.git|d"
             "https://github.com/6cc/e.git|r"
             "https://github.com/h01000110/windows-95.git|_posts"
-            "https://github.com/qqvvv/gitJournal.git|/|j"
+            "https://github.com/qqvvv/gitJournal.git|./|j"
           )
           print_liquid_block() {
             echo "\`\`\`"
