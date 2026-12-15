@@ -43,16 +43,19 @@ jobs:
 
           mkdir -p ./e
           counter=0
+          print_liquid_block() {
+            echo "\`\`\`"
+            echo '{% include list.liquid all=true %}'
+            echo "\`\`\`"
+            echo '{% include list.liquid all=true %}'
+          }
           {
             echo "---"
             echo "sort: $((++counter))"
             echo "---"
             echo "# mounted directory[external]"
             echo "sort: $((++counter))"
-            echo "\`\`\`"
-            echo '{% include list.liquid all=true %}'
-            echo "\`\`\`"
-            echo '{% include list.liquid all=true %}'
+            print_liquid_block
           } > "./e/README.md"
 
           # 统一配置规范化规则（DRY原则）
@@ -100,6 +103,7 @@ jobs:
               {
                 echo "# $(basename "$dir")"
                 echo "level: $level"
+                print_liquid_block
               } > "$dir/README.md"
             fi
 
