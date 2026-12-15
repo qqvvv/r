@@ -41,6 +41,14 @@ jobs:
             "https://github.com/mmistakes/so-simple-theme.git|docs/_recipes"
           )
 
+          # 定义函数
+          print_liquid_block() {
+            echo "\`\`\`"
+            echo '{% include list.liquid all=true %}'
+            echo "\`\`\`"
+            echo '{% include list.liquid all=true %}'
+          }
+
           mkdir -p ./e
           counter=0
           {
@@ -49,10 +57,7 @@ jobs:
             echo "---"
             echo "# external directory"
             echo "sort: $((++counter))"
-            echo "\`\`\`"
-            echo '{% include list.liquid all=true %}'
-            echo "\`\`\`"
-            echo '{% include list.liquid all=true %}'
+            print_liquid_block
           } > "./e/README.md"
 
           # 统一配置规范化规则（DRY原则）
@@ -100,6 +105,7 @@ jobs:
               {
                 echo "# $(basename "$dir")"
                 echo "level: $level"
+                print_liquid_block
               } > "$dir/README.md"
             fi
 
