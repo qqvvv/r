@@ -40,14 +40,14 @@ jobs:
             "https://github.com/h01000110/windows-95.git|_posts"
             "https://github.com/mmistakes/so-simple-theme.git|docs/_recipes"
           )
-          mkdir -p ./e
+          counter=0
           print_liquid_block() {
             echo "\`\`\`"
             echo '{% include list.liquid all=true %}'
             echo "\`\`\`"
             echo '{% include list.liquid all=true %}'
           }
-          counter=0
+          mkdir -p ./e
           {
             echo "---"
             echo "sort: $((++counter))"
