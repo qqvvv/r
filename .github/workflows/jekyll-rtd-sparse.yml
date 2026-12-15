@@ -40,7 +40,7 @@ jobs:
             "https://github.com/h01000110/windows-95.git|_posts"
             "https://github.com/mmistakes/so-simple-theme.git|docs/_recipes"
           )
-          # 变量初始化
+
           print_liquid_block() {
             echo "\`\`\`"
             echo '{% include list.liquid all=true %}'
