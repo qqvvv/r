@@ -61,8 +61,8 @@ jobs:
 
           # 统一配置规范化规则（DRY原则）
           NORMALIZE_RULES=(
-            'perl -CSDL -pe "s/[^\p{L}\p{N}.\_-]//g"'
-            'perl -CSDL -pe "s/^_|^-//g"'
+            'perl -CSDL -pe "s/[^\p{L}\p{N}.\- ]//g"'
+            'perl -CSDL -pe "s/^[_|-]//g"'
             # 'perl -CSDL -pe "s/[ _]/-/g"'
             # 'perl -CSDL -pe "s/[^\p{L}\p{N}.\-]//g"'
             # 'perl -CSDL -pe "s/-{2,}/-/g"'
