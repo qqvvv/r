@@ -40,7 +40,7 @@ jobs:
             "https://github.com/6cc/e.git|d"
             "https://github.com/6cc/e.git|r"
             "https://github.com/h01000110/windows-95.git|_posts"
-            "https://github.com/qqvvv/gitJournal.git"
+            "https://github.com/qqvvv/gitJournal.git|.|j"
           )
           print_liquid_block() {
             echo "\`\`\`"
@@ -121,7 +121,7 @@ jobs:
           for repo in "${repos[@]}"; do
             IFS='|' read -r url source target <<< "$repo"
             reponame=$(basename "$url" .git)
-            repodir="$tmpdir/$reponame/$source"
+            repodir="$tmpdir/$reponame"
 
             # 如果仓库路径为空，则跳过此仓库
             if [ -z "$source" ]; then
