@@ -38,6 +38,7 @@ jobs:
           repos=(
             "https://github.com/qqvvv/m.git|d"
             "https://github.com/h01000110/windows-95.git|_posts"
+            "https://github.com/mmistakes/so-simple-theme.git|docs/_recipes"
           )
           print_liquid_block() {
             echo "\`\`\`"
