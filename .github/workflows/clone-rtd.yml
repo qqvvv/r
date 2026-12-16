@@ -145,7 +145,7 @@ jobs:
 
             dest="./e/${reponame}/${target}"
             mkdir -p "$dest"
-            if [ ! -d "./$tmpdir/$reponame" ]; then
+            if [ ! -d "./tmp/$tmpdir/$reponame" ]; then
               if cp -r "$repodir/$source"/* "$dest/" 2>/dev/null; then
                 echo "文件复制成功"
               else
