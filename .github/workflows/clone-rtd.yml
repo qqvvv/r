@@ -143,37 +143,39 @@ jobs:
             # 只克隆一次
             git clone --depth 1 --filter=blob:none --sparse "$url" "$repodir"
             
-            # 处理多个路径
-            for entry in "${entries[@]}"; do
-              IFS='|' read -r source target <<< "$entry"
-              
-              if [ -z "$source" ]; then
-                echo "SKIP: 仓库路径为空 - $url"
-                continue
-              fi
-              
-              target="${target:-$(basename "$source")}"
-              target="$(apply_normalization "$target")"
-              echo "DEBUG: url=$url, source=$source, target=$target"
-              
-              git -C "$repodir" sparse-checkout set --add "$source"
-              
-              if [ ! -d "$repodir/$source" ]; then
-                echo "ERROR: 路径不存在 - $repodir/$source"
-                continue
-              fi
-              
-              dest="./e/${reponame}/${target}"
-              mkdir -p "$dest"
-              if cp -r "$repodir/$source"/* "$dest/" 2>/dev/null; then
-                echo "文件复制成功"
-              else
-                echo "文件复制有问题，但继续执行"
-              fi
-              
-              rename_special_chars_recursive "$dest"
-              generate_readme_recursive "$dest"
-            done
+            # ✅ 改进：收集所有source路径，一次性用stdin设置
+            {
+              for entry in "${entries[@]}"; do
+                IFS='|' read -r source target <<< "$entry"
+                
+                if [ -z "$source" ]; then
+                  echo "SKIP: 仓库路径为空 - $url"
+                  continue
+                fi
+                
+                target="${target:-$(basename "$source")}"
+                target="$(apply_normalization "$target")"
+                echo "DEBUG: url=$url, source=$source, target=$target"
+                
+                git -C "$repodir" sparse-checkout set --add "$source"
+                
+                if [ ! -d "$repodir/$source" ]; then
+                  echo "ERROR: 路径不存在 - $repodir/$source"
+                  continue
+                fi
+                
+                dest="./e/${reponame}/${target}"
+                mkdir -p "$dest"
+                if cp -r "$repodir/$source"/* "$dest/" 2>/dev/null; then
+                  echo "文件复制成功"
+                else
+                  echo "文件复制有问题，但继续执行"
+                fi
+                
+                rename_special_chars_recursive "$dest"
+                generate_readme_recursive "$dest"
+              done
+            } | git -C "$repodir" sparse-checkout set --stdin
           done
       # EOF
 
