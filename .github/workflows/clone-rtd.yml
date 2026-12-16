@@ -34,15 +34,14 @@ jobs:
         run: |
           tmpdir=$(mktemp -d)
           trap "rm -rf $tmpdir" EXIT
-
+          
           repos=(
             "https://github.com/qqvvv/m.git|d"
+            "https://github.com/h01000110/windows-95.git|_posts"
             "https://github.com/6cc/e.git|d"
             "https://github.com/6cc/e.git|r"
-            "https://github.com/h01000110/windows-95.git|_posts"
             "https://github.com/qqvvv/gitJournal.git|.|j"
           )
-
           print_liquid_block() {
             echo "\`\`\`"
             echo '{% include list.liquid all=true %}'
@@ -64,10 +63,10 @@ jobs:
           # 统一配置规范化规则（DRY原则）
           NORMALIZE_RULES=(
             'perl -CSDL -pe "s/[ ]/-/g"'
-            'perl -CSDL -pe "s/[^\p{L}\p{N}.\- _]//g"'
-            'perl -CSDL -pe "s/^_//g"'
+            'perl -CSDL -pe "s/[^\p{L}\p{N}.\-_]//g"'
+            # 'perl -CSDL -pe "s/-{2,}/-/g"'
+            'perl -CSDL -pe "s/^_|^.//g"'
           )
-
           apply_normalization() {
             local name="$1"
             for rule in "${NORMALIZE_RULES[@]}"; do
@@ -76,17 +75,17 @@ jobs:
             echo "$name"
           }
 
-          # 递归重命名
+          # 高层封装2：递归重命名
           rename_special_chars_recursive() {
             local dir="$1"
             [ ! -d "$dir" ] && return 0
-
+            
             find "$dir" -depth \( -type f -o -type d \) | while read -r item; do
               if [ -e "$item" ]; then
                 local dirname=$(dirname "$item")
                 local basename=$(basename "$item")
                 local newname=$(apply_normalization "$basename")
-
+                
                 if [ "$basename" != "$newname" ] && [ -n "$newname" ]; then
                   local newpath="$dirname/$newname"
                   [ "$item" != "$newpath" ] && mv "$item" "$newpath" 2>/dev/null || true
@@ -95,13 +94,13 @@ jobs:
             done
           }
 
-          # 递归函数
+          # 递归函数（直接for循环，无子shell问题）
           generate_readme_recursive() {
             local dir="$1"
             local level="${2:-1}"
-
+            
             [ ! -d "$dir" ] && return 0
-
+            
             if [ ! -f "$dir/README.md" ]; then
               {
                 echo "# $(basename "$dir")"
@@ -115,10 +114,10 @@ jobs:
                 generate_readme_recursive "$subdir" "$((level+1))"
               fi
             done
-
+            
             return 0
           }
-
+          
           for repo in "${repos[@]}"; do
             IFS='|' read -r url source target <<< "$repo"
             reponame=$(basename "$url" .git)
@@ -130,29 +129,26 @@ jobs:
               continue
             fi
 
-            # 规范化 source 和 target
-            source_normalized="$(apply_normalization "$source")"
+            # target 仅当为空时才赋值为 source 的 basename
             target="${target:-$(basename "$source")}"
-            target_normalized="$(apply_normalization "$target")"
-
-            echo "DEBUG: url=$url, source=$source → $source_normalized, target=$target → $target_normalized"
-
+            # 仅清理 target（目录名），不动 source（实际路径）
+            target="$(apply_normalization "$target")"
+            echo "DEBUG: url=$url, source=$source, target=$target"
+            
             git clone --depth 1 --filter=blob:none --sparse "$url" "$repodir"
             git -C "$repodir" sparse-checkout set "$source"
 
-            # 验证路径是否存在
+            # 验证路径是否存在。使用 || 合并则内容不显示，claude-haiku建议分开，而非 \||
             if [ ! -d "$repodir/$source" ]; then
               echo "ERROR: 路径不存在 - $repodir/$source"
               continue
             fi
 
-            # 关键改动：使用 仓库名/源路径 的目录结构
-            dest="./e/${reponame}/${target_normalized}"
+            dest="./e/${reponame}/${target}"
             mkdir -p "$dest"
-
-            # 复制文件
+            # 复制文件（带错误处理）
             if cp -r "$repodir/$source"/* "$dest/" 2>/dev/null; then
-              echo "文件复制成功: $dest"
+              echo "文件复制成功"
             else
               echo "文件复制有问题，但继续执行"
             fi
@@ -163,7 +159,6 @@ jobs:
             # 递归生成README.md
             generate_readme_recursive "$dest"
           done
-
       # EOF
 
       - name: Setup Pages
