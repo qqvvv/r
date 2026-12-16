@@ -119,43 +119,61 @@ jobs:
             return 0
           }
 
-          # ✅ 按URL去重：{url → [(source, target), ...]}
-          declare -A url_sources
-          declare -A url_targets
+          declare -A unique_repos
           for repo in "${repos[@]}"; do
             IFS='|' read -r url source target <<< "$repo"
-            
-            # 跳过空source
-            [ -z "$source" ] && continue
-            
-            # 累积同URL的source和target
-            url_sources[$url]="${url_sources[$url]}$source"$'\n'
-            url_targets[$url]="${url_targets[$url]}${target:-$(basename "$source")}"$'\n'
+            key="$url"
+            if [ -z "${unique_repos[$key]}" ]; then
+              unique_repos[$key]="$source|$target"
+            else
+              unique_repos[$key]="${unique_repos[$key]}#$source|$target"
+            fi
           done
           
-          # 遍历去重后的URL
-          for url in "${!url_sources[@]}"; do
+          mkdir -p ./e
+          counter=0
+          {
+            echo "---"
+            echo "sort: $((++counter))"
+            echo "---"
+            echo "# external directory"
+            echo "sort: $((++counter))"
+            print_liquid_block
+          } > "./e/README.md"
+          
+          # 遍历去重后的仓库
+          for url in "${!unique_repos[@]}"; do
+            IFS='#' read -ra entries <<< "${unique_repos[$url]}"
+            
             reponame=$(basename "$url" .git)
             repodir="$tmpdir/$reponame"
             
-            echo "DEBUG: Cloning $url"
+            echo "DEBUG: url=$url, entries=${#entries[@]}"
             
-            # ✅ 只克隆一次
+            # 只克隆一次
             git clone --depth 1 --filter=blob:none --sparse "$url" "$repodir"
             
-            # ✅ 一次性设置所有source路径
-            echo "${url_sources[$url]}" | git -C "$repodir" sparse-checkout set --stdin
+            # ✅ 改进：收集所有source路径，一次性用stdin设置
+            {
+              for entry in "${entries[@]}"; do
+                IFS='|' read -r source target <<< "$entry"
+                if [ -n "$source" ]; then
+                  echo "$source"
+                fi
+              done
+            } | git -C "$repodir" sparse-checkout set --stdin
             
-            # 处理每个source/target对
-            IFS=$'\n' read -ra sources <<< "${url_sources[$url]}"
-            IFS=$'\n' read -ra targets <<< "${url_targets[$url]}"
-            
-            for i in "${!sources[@]}"; do
-              source="${sources[$i]}"
-              target="$(apply_normalization "${targets[$i]}")"
+            # 处理每个路径的复制和重命名
+            for entry in "${entries[@]}"; do
+              IFS='|' read -r source target <<< "$entry"
               
-              [ -z "$source" ] && continue
+              if [ -z "$source" ]; then
+                echo "SKIP: 仓库路径为空 - $url"
+                continue
+              fi
               
+              target="${target:-$(basename "$source")}"
+              target="$(apply_normalization "$target")"
               echo "DEBUG: url=$url, source=$source, target=$target"
               
               if [ ! -d "$repodir/$source" ]; then
@@ -163,7 +181,7 @@ jobs:
                 continue
               fi
               
-              dest="./e/${target}"
+              dest="./e/${reponame}/${target}"
               mkdir -p "$dest"
               if cp -r "$repodir/$source"/* "$dest/" 2>/dev/null; then
                 echo "文件复制成功"
@@ -175,6 +193,7 @@ jobs:
               generate_readme_recursive "$dest"
             done
           done
+
       # EOF
 
       - name: Setup Pages
