@@ -64,9 +64,9 @@ jobs:
           # 统一配置规范化规则（DRY原则）
           NORMALIZE_RULES=(
             'perl -CSDL -pe "s/[ ]/-/g"'
-            'perl -CSDL -pe "s/[^\p{L}\p{N}.\-\_]//g"'
+            'perl -CSDL -pe "s/[^\p{L}\p{N}.\-_]//g"'
             # 'perl -CSDL -pe "s/-{2,}/-/g"'
-            'perl -CSDL -pe "s/^_|^\.//g"'
+            'perl -CSDL -pe "s/^_|^.//g"'
           )
           apply_normalization() {
             local name="$1"
@@ -119,61 +119,45 @@ jobs:
             return 0
           }
           
-          # ✅ 按URL去重：{url → [(source, target), ...]}
-          declare -A url_sources
-          declare -A url_targets
           for repo in "${repos[@]}"; do
             IFS='|' read -r url source target <<< "$repo"
-            
-            # 跳过空source
-            [ -z "$source" ] && continue
-            
-            # 累积同URL的source和target
-            url_sources[$url]="${url_sources[$url]}$source"$'\n'
-            url_targets[$url]="${url_targets[$url]}${target:-$(basename "$source")}"$'\n'
-          done
-          
-          # 遍历去重后的URL
-          for url in "${!url_sources[@]}"; do
             reponame=$(basename "$url" .git)
             repodir="$tmpdir/$reponame"
+
+            # 如果仓库路径为空，则跳过此仓库
+            if [ -z "$source" ]; then
+              echo "SKIP: 仓库路径为空 - $url"
+              continue
+            fi
+
+            # target 仅当为空时才赋值为 source 的 basename
+            target="${target:-$(basename "$source")}"
+            # 仅清理 target（目录名），不动 source（实际路径）
+            target="$(apply_normalization "$target")"
+            echo "DEBUG: url=$url, source=$source, target=$target"
             
-            echo "DEBUG: Cloning $url"
-            
-            # ✅ 只克隆一次
             git clone --depth 1 --filter=blob:none --sparse "$url" "$repodir"
+            git -C "$repodir" sparse-checkout set "$source"
+
+            # 验证路径是否存在。使用 || 合并则内容不显示，claude-haiku建议分开，而非 \||
+            if [ ! -d "$repodir/$source" ]; then
+              echo "ERROR: 路径不存在 - $repodir/$source"
+              continue
+            fi
+
+            dest="./e/${target}"
+            mkdir -p "$dest"
+            if cp -r "$repodir/$source"/* "$dest/" 2>/dev/null; then
+              echo "文件复制成功"
+            else
+              echo "文件复制有问题，但继续执行"
+            fi
+
+            # 重命名所有空格和特殊字符
+            rename_special_chars_recursive "$dest"
             
-            # ✅ 一次性设置所有source路径
-            echo "${url_sources[$url]}" | git -C "$repodir" sparse-checkout set --stdin
-            
-            # 处理每个source/target对
-            IFS=$'\n' read -ra sources <<< "${url_sources[$url]}"
-            IFS=$'\n' read -ra targets <<< "${url_targets[$url]}"
-            
-            for i in "${!sources[@]}"; do
-              source="${sources[$i]}"
-              target="$(apply_normalization "${targets[$i]}")"
-              
-              [ -z "$source" ] && continue
-              
-              echo "DEBUG: url=$url, source=$source, target=$target"
-              
-              if [ ! -d "$repodir/$source" ]; then
-                echo "ERROR: 路径不存在 - $repodir/$source"
-                continue
-              fi
-              
-              dest="./e/${target}"
-              mkdir -p "$dest"
-              if cp -r "$repodir/$source"/* "$dest/" 2>/dev/null; then
-                echo "文件复制成功"
-              else
-                echo "文件复制有问题，但继续执行"
-              fi
-              
-              rename_special_chars_recursive "$dest"
-              generate_readme_recursive "$dest"
-            done
+            # 递归生成README.md
+            generate_readme_recursive "$dest"
           done
       # EOF
 
