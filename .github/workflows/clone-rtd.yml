@@ -78,7 +78,7 @@ jobs:
             'perl -CSDL -pe "s/[ ]/-/g"'
             'perl -CSDL -pe "s/[^\p{L}\p{N}.\-_]//g"'
             # 'perl -CSDL -pe "s/-{2,}/-/g"'
-            'perl -CSDL -pe "s/^_|^.//g"'
+            'perl -CSDL -pe "s/^_|^\.//g"'
           )
           apply_normalization() {
             local name="$1"
