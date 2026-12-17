@@ -176,10 +176,11 @@ jobs:
               else
                 echo "文件复制有问题，但继续执行"
               fi
+              
               rename_special_chars_recursive "$dest"
             done
-            generate_readme_recursive "$dest"
           done
+          generate_readme_recursive "$dest"
       # EOF
 
       - name: Setup Pages
