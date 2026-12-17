@@ -168,8 +168,7 @@ jobs:
                 echo "ERROR: 路径不存在 - $repodir/$source"
                 continue
               fi
-
-              generate_readme_recursive "./e/${reponame}"  # ← 先为reponame生成
+              
               dest="./e/${reponame}/${target}"
               mkdir -p "$dest"
               if cp -r "$repodir/$source"/* "$dest/" 2>/dev/null; then
@@ -177,10 +176,9 @@ jobs:
               else
                 echo "文件复制有问题，但继续执行"
               fi
-              
               rename_special_chars_recursive "$dest"
-              generate_readme_recursive "$dest"
             done
+            generate_readme_recursive "$dest"
           done
       # EOF
 
