@@ -37,7 +37,6 @@ jobs:
           
           repos=(
             "https://github.com/6cc/e.git|d"
-            "https://github.com/6cc/e.git|r"
             "https://github.com/qqvvv/m.git|d"
             "https://github.com/h01000110/windows-95.git|_posts"
           )
@@ -54,7 +53,7 @@ jobs:
             echo "---"
             echo "sort: $((++counter))"
             echo "---"
-            echo "# external repository [mount]"
+            echo "# 📂 external repository 【mount】"
             echo "sort: $((++counter))"
             print_liquid_block
           } > "./e/README.md"
@@ -143,7 +142,7 @@ jobs:
               continue
             fi
 
-            dest="./e/${target}"
+            dest="./e/${reponame}/${target}"
             mkdir -p "$dest"
             # 复制文件（带错误处理）
             if cp -r "$repodir/$source"/* "$dest/" 2>/dev/null; then
