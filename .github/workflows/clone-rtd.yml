@@ -59,25 +59,13 @@ jobs:
             print_liquid_block
           } > "./e/README.md"
 
-          declare -A unique_repos
-          for repo in "${repos[@]}"; do
-            IFS='|' read -r url source target <<< "$repo"
-            key="$url"
-            if [ -z "${unique_repos[$key]}" ]; then
-              unique_repos[$key]="$source|$target"
-            else
-              unique_repos[$key]="${unique_repos[$key]}#$source|$target"
-            fi
-          done
-
           # 统一配置规范化规则（DRY原则）
           NORMALIZE_RULES=(
-            'perl -CSDL -pe "s/[ _]/-/g"'
-            'perl -CSDL -pe "s/[^\p{L}\p{N}.\-]//g"'
+            'perl -CSDL -pe "s/[ ]/-/g"'
+            'perl -CSDL -pe "s/[^\p{L}\p{N}.\_-]//g"'
             'perl -CSDL -pe "s/-{2,}/-/g"'
-            'perl -CSDL -pe "s/^-|-$//g"'
+            'perl -CSDL -pe "s/^_|^\.//g"'
           )
-
           apply_normalization() {
             local name="$1"
             for rule in "${NORMALIZE_RULES[@]}"; do
@@ -128,40 +116,44 @@ jobs:
             
             return 0
           }
-          
-          # 遍历去重后的仓库
-          for url in "${!unique_repos[@]}"; do
-            IFS='#' read -ra entries <<< "${unique_repos[$url]}"
+
+          # ✅ 按URL去重：{url → [(source, target), ...]}
+          declare -A url_sources
+          declare -A url_targets
+          for repo in "${repos[@]}"; do
+            IFS='|' read -r url source target <<< "$repo"
             
+            # 跳过空source
+            [ -z "$source" ] && continue
+            
+            # 累积同URL的source和target
+            url_sources[$url]="${url_sources[$url]}$source"$'\n'
+            url_targets[$url]="${url_targets[$url]}${target:-$(basename "$source")}"$'\n'
+          done
+          
+          # 遍历去重后的URL
+          for url in "${!url_sources[@]}"; do
             reponame=$(basename "$url" .git)
             repodir="$tmpdir/$reponame"
             
-            echo "DEBUG: url=$url, entries=${#entries[@]}"
+            echo "DEBUG: Cloning $url"
             
-            # 只克隆一次
+            # ✅ 只克隆一次
             git clone --depth 1 --filter=blob:none --sparse "$url" "$repodir"
             
-            # ✅ 改进：收集所有source路径，一次性用stdin设置
-            {
-              for entry in "${entries[@]}"; do
-                IFS='|' read -r source target <<< "$entry"
-                if [ -n "$source" ]; then
-                  echo "$source"
-                fi
-              done
-            } | git -C "$repodir" sparse-checkout set --stdin
+            # ✅ 一次性设置所有source路径
+            echo "${url_sources[$url]}" | git -C "$repodir" sparse-checkout set --stdin
             
-            # 处理每个路径的复制和重命名
-            for entry in "${entries[@]}"; do
-              IFS='|' read -r source target <<< "$entry"
+            # 处理每个source/target对
+            IFS=$'\n' read -ra sources <<< "${url_sources[$url]}"
+            IFS=$'\n' read -ra targets <<< "${url_targets[$url]}"
+            
+            for i in "${!sources[@]}"; do
+              source="${sources[$i]}"
+              target="$(apply_normalization "${targets[$i]}")"
               
-              if [ -z "$source" ]; then
-                echo "SKIP: 仓库路径为空 - $url"
-                continue
-              fi
+              [ -z "$source" ] && continue
               
-              target="${target:-$(basename "$source")}"
-              target="$(apply_normalization "$target")"
               echo "DEBUG: url=$url, source=$source, target=$target"
               
               if [ ! -d "$repodir/$source" ]; then
@@ -169,7 +161,7 @@ jobs:
                 continue
               fi
               
-              dest="./e/${target}"
+              dest="./e/${reponame}/${target}"
               mkdir -p "$dest"
               if cp -r "$repodir/$source"/* "$dest/" 2>/dev/null; then
                 echo "文件复制成功"
