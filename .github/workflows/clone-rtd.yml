@@ -42,7 +42,6 @@ jobs:
             "https://github.com/h01000110/windows-95.git|_posts"
           )
 
-          # ✅ 去重：按URL分组，合并source
           declare -A unique_repos
           for repo in "${repos[@]}"; do
             IFS='|' read -r url source target <<< "$repo"
@@ -50,7 +49,6 @@ jobs:
             if [ -z "${unique_repos[$key]}" ]; then
               unique_repos[$key]="$source|$target"
             else
-              # 同URL的多个source需要分别处理，用特殊分隔符
               unique_repos[$key]="${unique_repos[$key]}#$source|$target"
             fi
           done
@@ -77,7 +75,8 @@ jobs:
           NORMALIZE_RULES=(
             'perl -CSDL -pe "s/[ ]/-/g"'
             'perl -CSDL -pe "s/[^\p{L}\p{N}.\_-]//g"'
-            'perl -CSDL -pe "s/^_//g"'
+            'perl -CSDL -pe "s/-{2,}/-/g"'
+            'perl -CSDL -pe "s/^_|^\.//g"'
           )
           apply_normalization() {
             local name="$1"
@@ -142,7 +141,17 @@ jobs:
             # 只克隆一次
             git clone --depth 1 --filter=blob:none --sparse "$url" "$repodir"
             
-            # 处理多个路径
+            # ✅ 改进：收集所有source路径，一次性用stdin设置
+            {
+              for entry in "${entries[@]}"; do
+                IFS='|' read -r source target <<< "$entry"
+                if [ -n "$source" ]; then
+                  echo "$source"
+                fi
+              done
+            } | git -C "$repodir" sparse-checkout set --stdin
+            
+            # 处理每个路径的复制和重命名
             for entry in "${entries[@]}"; do
               IFS='|' read -r source target <<< "$entry"
               
@@ -155,14 +164,12 @@ jobs:
               target="$(apply_normalization "$target")"
               echo "DEBUG: url=$url, source=$source, target=$target"
               
-              git -C "$repodir" sparse-checkout set --add "$source"
-              
               if [ ! -d "$repodir/$source" ]; then
                 echo "ERROR: 路径不存在 - $repodir/$source"
                 continue
               fi
               
-              dest="./e/${reponame}/${target}"
+              dest="./e/${target}"
               mkdir -p "$dest"
               if cp -r "$repodir/$source"/* "$dest/" 2>/dev/null; then
                 echo "文件复制成功"
