@@ -40,9 +40,7 @@ jobs:
             "https://github.com/6cc/e.git|r"
             "https://github.com/qqvvv/m.git|d"
             "https://github.com/h01000110/windows-95.git|_posts"
-            "https://github.com/mmistakes/so-simple-theme.git|docs/_recipes"
           )
-
           print_liquid_block() {
             echo "\`\`\`"
             echo '{% include list.liquid all=true %}'
@@ -56,7 +54,7 @@ jobs:
             echo "---"
             echo "sort: $((++counter))"
             echo "---"
-            echo "# external directory"
+            echo "# external repository [mount]"
             echo "sort: $((++counter))"
             print_liquid_block
           } > "./e/README.md"
@@ -64,8 +62,7 @@ jobs:
           # 统一配置规范化规则（DRY原则）
           NORMALIZE_RULES=(
             'perl -CSDL -pe "s/[ ]/-/g"'
-            'perl -CSDL -pe "s/[^\p{L}\p{N}.\-_]//g"'
-            # 'perl -CSDL -pe "s/-{2,}/-/g"'
+            'perl -CSDL -pe "s/[^\p{L}\p{N}.\_-]//g"'
             'perl -CSDL -pe "s/^_//g"'
           )
           apply_normalization() {
@@ -130,6 +127,8 @@ jobs:
               continue
             fi
 
+            # target 仅当为空时才赋值为 source 的 basename
+            target="${target:-$(basename "$source")}"
             # 仅清理 target（目录名），不动 source（实际路径）
             target="$(apply_normalization "$target")"
             echo "DEBUG: url=$url, source=$source, target=$target"
@@ -143,19 +142,18 @@ jobs:
               continue
             fi
 
-            dest="./e/${reponame}/${target}"
+            dest="./e/${target}"
             mkdir -p "$dest"
-            if [ ! -d "./tmp/$tmpdir/$reponame" ]; then
-              if cp -r "$repodir/$source"/* "$dest/" 2>/dev/null; then
-                echo "文件复制成功"
-              else
-                echo "文件复制有问题，但继续执行"
-              fi
+            # 复制文件（带错误处理）
+            if cp -r "$repodir/$source"/* "$dest/" 2>/dev/null; then
+              echo "文件复制成功"
+            else
+              echo "文件复制有问题，但继续执行"
             fi
 
             # 重命名所有空格和特殊字符
             rename_special_chars_recursive "$dest"
-            
+
             # 递归生成README.md
             generate_readme_recursive "$dest"
           done
