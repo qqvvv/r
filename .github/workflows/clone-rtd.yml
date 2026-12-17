@@ -37,7 +37,6 @@ jobs:
           
           repos=(
             "https://github.com/6cc/e.git|d"
-            "https://github.com/6cc/e.git|r"
             "https://github.com/qqvvv/m.git|d"
             "https://github.com/h01000110/windows-95.git|_posts"
           )
