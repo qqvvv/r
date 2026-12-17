@@ -40,7 +40,10 @@ jobs:
             "https://github.com/6cc/e.git|r"
             "https://github.com/qqvvv/m.git|d"
             "https://github.com/h01000110/windows-95.git|_posts"
+            "https://github.com/mmistakes/so-simple-theme.git|docs/_recipes"
+            "https://github.com/qqvvv/gitJournal.git|.gj|"
           )
+
           print_liquid_block() {
             echo "\`\`\`"
             echo '{% include list.liquid all=true %}'
@@ -54,16 +57,29 @@ jobs:
             echo "---"
             echo "sort: $((++counter))"
             echo "---"
-            echo "# external repository [mount]"
+            echo "# 📂mounted directory repository external"
             echo "sort: $((++counter))"
             print_liquid_block
           } > "./e/README.md"
 
+          # 按URL去重：{url → [(source, target), ...]}
+          declare -A url_sources
+          declare -A url_targets
+          for repo in "${repos[@]}"; do
+            IFS='|' read -r url source target <<< "$repo"
+            
+            # 跳过空source
+            [ -z "$source" ] && continue
+            
+            # 累积同URL的source和target
+            url_sources[$url]="${url_sources[$url]}$source"$'\n'
+            url_targets[$url]="${url_targets[$url]}${target:-$(basename "$source")}"$'\n'
+          done
+
           # 统一配置规范化规则（DRY原则）
           NORMALIZE_RULES=(
             'perl -CSDL -pe "s/[ ]/-/g"'
-            'perl -CSDL -pe "s/[^\p{L}\p{N}.\_-]//g"'
-            'perl -CSDL -pe "s/-{2,}/-/g"'
+            'perl -CSDL -pe "s/[^\p{L}\p{N}.\-_]//g"'
             'perl -CSDL -pe "s/^_|^\.//g"'
           )
           apply_normalization() {
@@ -117,20 +133,6 @@ jobs:
             return 0
           }
 
-          # ✅ 按URL去重：{url → [(source, target), ...]}
-          declare -A url_sources
-          declare -A url_targets
-          for repo in "${repos[@]}"; do
-            IFS='|' read -r url source target <<< "$repo"
-            
-            # 跳过空source
-            [ -z "$source" ] && continue
-            
-            # 累积同URL的source和target
-            url_sources[$url]="${url_sources[$url]}$source"$'\n'
-            url_targets[$url]="${url_targets[$url]}${target:-$(basename "$source")}"$'\n'
-          done
-          
           # 遍历去重后的URL
           for url in "${!url_sources[@]}"; do
             reponame=$(basename "$url" .git)
@@ -138,10 +140,10 @@ jobs:
             
             echo "DEBUG: Cloning $url"
             
-            # ✅ 只克隆一次
+            # 只克隆一次
             git clone --depth 1 --filter=blob:none --sparse "$url" "$repodir"
             
-            # ✅ 一次性设置所有source路径
+            # 一次性设置所有source路径
             echo "${url_sources[$url]}" | git -C "$repodir" sparse-checkout set --stdin
             
             # 处理每个source/target对
@@ -161,7 +163,7 @@ jobs:
                 continue
               fi
               
-              dest="./e/${target}"
+              dest="./e/${reponame}/${target}"
               mkdir -p "$dest"
               if cp -r "$repodir/$source"/* "$dest/" 2>/dev/null; then
                 echo "文件复制成功"
