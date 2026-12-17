@@ -169,7 +169,7 @@ jobs:
                 continue
               fi
               
-              dest="./e/${reponame}/${target}"
+              dest="./e/${target}"
               mkdir -p "$dest"
               if cp -r "$repodir/$source"/* "$dest/" 2>/dev/null; then
                 echo "文件复制成功"
