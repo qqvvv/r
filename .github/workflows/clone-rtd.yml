@@ -37,15 +37,10 @@ jobs:
           
           repos=(
             "https://github.com/6cc/e.git|d"
+            "https://github.com/6cc/e.git|r"
             "https://github.com/qqvvv/m.git|d"
             "https://github.com/h01000110/windows-95.git|_posts"
           )
-          print_liquid_block() {
-            echo "\`\`\`"
-            echo '{% include list.liquid all=true %}'
-            echo "\`\`\`"
-            echo '{% include list.liquid all=true %}'
-          }
 
           mkdir -p ./e
           counter=0
@@ -53,9 +48,12 @@ jobs:
             echo "---"
             echo "sort: $((++counter))"
             echo "---"
-            echo "# 📂 external repository 【mount】"
+            echo "# external repository [mount]"
             echo "sort: $((++counter))"
-            print_liquid_block
+            echo "\`\`\`"
+            echo '{% include list.liquid all=true %}'
+            echo "\`\`\`"
+            echo '{% include list.liquid all=true %}'
           } > "./e/README.md"
 
           # 统一配置规范化规则（DRY原则）
@@ -103,7 +101,10 @@ jobs:
               {
                 echo "# $(basename "$dir")"
                 echo "level: $level"
-                print_liquid_block
+                echo "\`\`\`"
+                echo '{% include list.liquid all=true %}'
+                echo "\`\`\`"
+                echo '{% include list.liquid all=true %}'
               } > "$dir/README.md"
             fi
 
@@ -142,7 +143,7 @@ jobs:
               continue
             fi
 
-            dest="./e/${reponame}/${target}"
+            dest="./e/${target}"
             mkdir -p "$dest"
             # 复制文件（带错误处理）
             if cp -r "$repodir/$source"/* "$dest/" 2>/dev/null; then
