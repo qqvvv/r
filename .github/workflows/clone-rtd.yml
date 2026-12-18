@@ -39,7 +39,7 @@ jobs:
             "https://github.com/6cc/e.git|d"
             "https://github.com/qqvvv/m.git|d"
             "https://github.com/h01000110/windows-95.git|_posts"
-            "https://github.com/mmistakes/so-simple-theme.git|docs/_recipes"
+            "https://github.com/mmistakes/so-simple-theme.git|_recipes"
           )
           print_liquid_block() {
             echo "\`\`\`"
@@ -61,8 +61,8 @@ jobs:
 
           # 统一配置规范化规则（DRY原则）
           NORMALIZE_RULES=(
-            'perl -CSDL -pe "s/[ ]/-/g"'
-            'perl -CSDL -pe "s/[^\p{L}\p{N}.\-]//g"'
+            'perl -CSDL -pe "s/[ :]/-/g"'
+            'perl -CSDL -pe "s/[^\p{L}\p{N}._\-]//g"'
             'perl -CSDL -pe "s/^_//g"'
           )
 
@@ -143,18 +143,8 @@ jobs:
               continue
             fi
 
-            dest="./e/${reponame}/${target}"
+            dest="./e/${reponame}_${target}"
             mkdir -p "$dest"
-
-            # ✨ 为 reponame 层级生成 README
-            reponame_dir="./e/${reponame}"
-            if [ ! -f "$reponame_dir/README.md" ]; then
-              {
-                echo "# ${reponame}"
-                print_liquid_block
-              } > "$reponame_dir/README.md"
-            fi
-
             # 复制文件（带错误处理）
             if cp -r "$repodir/$source"/* "$dest/" 2>/dev/null; then
               echo "文件复制成功"
