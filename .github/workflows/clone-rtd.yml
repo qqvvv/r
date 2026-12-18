@@ -39,9 +39,6 @@ jobs:
             "https://github.com/6cc/e.git|d"
             "https://github.com/6cc/e.git|r"
             "https://github.com/qqvvv/m.git|d"
-            "https://github.com/h01000110/windows-95.git|_posts"
-            "https://github.com/mmistakes/jekyll-theme-basically-basic.git|docs/_recipes"
-            "https://github.com/qqvvv/gitJournal.git|.|j"
           )
           print_liquid_block() {
             echo "\`\`\`"
@@ -161,7 +158,7 @@ jobs:
                 continue
               fi
               
-              dest="./e/${reponame}_${target}"
+              dest="./e/${reponame}/${target}"
               mkdir -p "$dest"
               
               if cp -r "$repodir/$source"/* "$dest/" 2>/dev/null; then
