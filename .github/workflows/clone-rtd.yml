@@ -39,7 +39,8 @@ jobs:
             "https://github.com/6cc/e.git|d"
             "https://github.com/qqvvv/m.git|d"
             "https://github.com/h01000110/windows-95.git|_posts"
-            "https://github.com/mmistakes/so-simple-theme.git|_recipes"
+            "https://github.com/mmistakes/jekyll-theme-basically-basic.git|docs/_recipes"
+            "https://github.com/qqvvv/gitJournal.git|.|j"
           )
           print_liquid_block() {
             echo "\`\`\`"
@@ -54,7 +55,7 @@ jobs:
             echo "---"
             echo "sort: $((++counter))"
             echo "---"
-            echo "# 📂 mount directory repositories"
+            echo "# 📂 Mount Directory from repository"
             echo "sort: $((++counter))"
             print_liquid_block
           } > "./e/README.md"
@@ -63,6 +64,7 @@ jobs:
           NORMALIZE_RULES=(
             'perl -CSDL -pe "s/[ :]/-/g"'
             'perl -CSDL -pe "s/[^\p{L}\p{N}._\-]//g"'
+          #   'perl -CSDL -pe "s/-{2,}/-/g"'
             'perl -CSDL -pe "s/^_//g"'
           )
 
