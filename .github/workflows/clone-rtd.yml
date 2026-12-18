@@ -39,7 +39,7 @@ jobs:
             "https://github.com/6cc/e.git|d"
             "https://github.com/qqvvv/m.git|d"
             "https://github.com/h01000110/windows-95.git|_posts"
-            "https://github.com/mmistakes/so-simple-theme.git|_recipes"
+            "https://github.com/mmistakes/so-simple-theme.git|docs/_recipes"
           )
           print_liquid_block() {
             echo "\`\`\`"
@@ -63,8 +63,7 @@ jobs:
           NORMALIZE_RULES=(
             'perl -CSDL -pe "s/[ ]/-/g"'
             'perl -CSDL -pe "s/[^\p{L}\p{N}.\-]//g"'
-            'perl -CSDL -pe "s/-{2,}/-/g"'
-            'perl -CSDL -pe "s/^-//g"'
+            'perl -CSDL -pe "s/^_//g"'
           )
 
           apply_normalization() {
