@@ -39,10 +39,8 @@ jobs:
             "https://github.com/6cc/e.git|d"
             "https://github.com/6cc/e.git|r"
             "https://github.com/qqvvv/m.git|d"
-            "https://github.com/h01000110/windows-95.git|_posts"
-            "https://github.com/mmistakes/jekyll-theme-basically-basic.git|docs/_recipes"
-            "https://github.com/qqvvv/gitJournal.git|.|j"
           )
+
           print_liquid_block() {
             echo "\`\`\`"
             echo '{% include list.liquid all=true %}'
@@ -56,7 +54,7 @@ jobs:
             echo "---"
             echo "sort: $((++counter))"
             echo "---"
-            echo "# 📂 Mount Directory from repository"
+            echo "# 📂 Mount Directory💾repository"
             echo "sort: $((++counter))"
             print_liquid_block
           } > "./e/README.md"
@@ -64,10 +62,9 @@ jobs:
           # 统一配置规范化规则（DRY原则）
           NORMALIZE_RULES=(
             'perl -CSDL -pe "s/[ ]/-/g"'
-            'perl -CSDL -pe "s/[^\p{L}\p{N}._\-]//g"'
-            'perl -CSDL -pe "s/^_//g"'
+            'perl -CSDL -pe "s/[^\p{L}\p{N}.\-_]//g"'
+            'perl -CSDL -pe "s/^_\.//g"'
           )
-
           apply_normalization() {
             local name="$1"
             for rule in "${NORMALIZE_RULES[@]}"; do
@@ -118,7 +115,7 @@ jobs:
             
             return 0
           }
-          
+
           # 在主循环之前添加分组逻辑
           declare -A repo_groups
 
@@ -173,7 +170,6 @@ jobs:
               generate_readme_recursive "$dest"
             done
           done
-
       # EOF
 
       - name: Setup Pages
