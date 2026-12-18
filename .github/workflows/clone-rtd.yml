@@ -36,8 +36,7 @@ jobs:
           trap "rm -rf $tmpdir" EXIT
           
           repos=(
-            "https://github.com/6cc/e.git|d r"
-            "https://github.com/6cc/e.git|r"
+            "https://github.com/6cc/e.git|d:r"
             "https://github.com/qqvvv/m.git|d"
             "https://github.com/h01000110/windows-95.git|_posts"
           )
@@ -116,47 +115,46 @@ jobs:
             
             return 0
           }
-          
+
           for repo in "${repos[@]}"; do
-            IFS='|' read -r url source target <<< "$repo"
+            IFS='|' read -r url sources_str <<< "$repo"
+            
             reponame=$(basename "$url" .git)
             repodir="$tmpdir/$reponame"
-
-            # 如果仓库路径为空，则跳过此仓库
-            if [ -z "$source" ]; then
+            
+            if [ -z "$sources_str" ]; then
               echo "SKIP: 仓库路径为空 - $url"
               continue
             fi
-
-            # target 仅当为空时才赋值为 source 的 basename
-            target="${target:-$(basename "$source")}"
-            # 仅清理 target（目录名），不动 source（实际路径）
-            target="$(apply_normalization "$target")"
-            echo "DEBUG: url=$url, source=$source, target=$target"
             
             git clone --depth 1 --filter=blob:none --sparse "$url" "$repodir"
-            git -C "$repodir" sparse-checkout set "$source"
-
-            # 验证路径是否存在。使用 || 合并则内容不显示，claude-haiku建议分开，而非 \||
-            if [ ! -d "$repodir/$source" ]; then
-              echo "ERROR: 路径不存在 - $repodir/$source"
-              continue
-            fi
-
-            dest="./e/${target}"
-            mkdir -p "$dest"
-            # 复制文件（带错误处理）
-            if cp -r "$repodir/$source"/* "$dest/" 2>/dev/null; then
-              echo "文件复制成功"
-            else
-              echo "文件复制有问题，但继续执行"
-            fi
-
-            # 重命名所有空格和特殊字符
-            rename_special_chars_recursive "$dest"
-
-            # 递归生成README.md
-            generate_readme_recursive "$dest"
+            
+            # 将多个源目录转换为数组
+            IFS=':' read -ra sources <<< "$sources_str"
+            
+            # 一次性设置所有目录
+            git -C "$repodir" sparse-checkout set "${sources[@]}"
+            
+            # 验证并复制所有源目录
+            for source in "${sources[@]}"; do
+              if [ ! -d "$repodir/$source" ]; then
+                echo "ERROR: 路径不存在 - $repodir/$source"
+                continue
+              fi
+              
+              target="$(apply_normalization "$(basename "$source")")"
+              dest="./e/${target}"
+              mkdir -p "$dest"
+              
+              if cp -r "$repodir/$source"/* "$dest/" 2>/dev/null; then
+                echo "文件复制成功: $source -> $target"
+              else
+                echo "文件复制有问题，但继续执行"
+              fi
+              
+              rename_special_chars_recursive "$dest"
+              generate_readme_recursive "$dest"
+            done
           done
       # EOF
 
