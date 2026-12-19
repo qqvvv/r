@@ -37,9 +37,6 @@ jobs:
           
           repos=(
             "https://github.com/6cc/b.git|o"
-            "https://github.com/6cc/e.git|d"
-            "https://github.com/6cc/e.git|r"
-            "https://github.com/qqvvv/m.git|d"
           )
 
           print_liquid_block() {
